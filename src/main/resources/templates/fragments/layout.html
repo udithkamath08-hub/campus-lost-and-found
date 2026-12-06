@@ -28,31 +28,35 @@
         </div>
     </header>
 
-<aside th:fragment="sidebar(activePage)" id="portalSidebar" class="sidebar">
-    <div class="sidebar-header">
-        <a th:href="@{/}" class="brand-mark">
-            <span>BMSCE FINDIT</span>
-        </a>
-        <div class="sidebar-subtitle">Lost something? Find it. Return it.</div>
-    </div>
+    <aside th:fragment="sidebar(activePage)" id="portalSidebar" class="sidebar">
+        <div class="sidebar-header">
+            <a th:href="@{/}" class="brand-mark">
+                <span>BMSCE FINDIT</span>
+            </a>
+            <div class="sidebar-subtitle">Lost something? Find it. Return it.</div>
+        </div>
 
-    <nav class="sidebar-nav">
-        <div class="nav-section-label">Workspace</div>
-        <a th:href="@{/dashboard}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? 'active'" th:if="${!isStaff}">
-            <span class="sidebar-link-left">Dashboard</span>
-        </a>
-        <a th:href="@{/admin/dashboard}" class="sidebar-link" th:classappend="${activePage == 'admin-dashboard'} ? 'active'" th:if="${isStaff}">
-            <span class="sidebar-link-left">Admin Dashboard</span>
-        </a>
-        <a th:href="@{/browse}" class="sidebar-link" th:classappend="${activePage == 'browse'} ? 'active'">
-            <span class="sidebar-link-left">Browse Items</span>
-        </a>
-        <a th:href="@{/report-lost}" class="sidebar-link" th:classappend="${activePage == 'report-lost'} ? 'active'">
-            <span class="sidebar-link-left">Report Lost Item</span>
-        </a>
-        <a th:href="@{/report-found}" class="sidebar-link" th:classappend="${activePage == 'report-found'} ? 'active'">
-            <span class="sidebar-link-left">Report Found Item</span>
-        </a>
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Workspace</div>
+            <a th:href="@{/dashboard}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? 'active'"
+                th:if="${!isStaff}">
+                <span class="sidebar-link-left">Dashboard</span>
+            </a>
+            <a th:href="@{/admin/dashboard}" class="sidebar-link"
+                th:classappend="${activePage == 'admin-dashboard'} ? 'active'" th:if="${isStaff}">
+                <span class="sidebar-link-left">Admin Dashboard</span>
+            </a>
+            <a th:href="@{/browse}" class="sidebar-link" th:classappend="${activePage == 'browse'} ? 'active'">
+                <span class="sidebar-link-left">Browse Items</span>
+            </a>
+            <a th:href="@{/report-lost}" class="sidebar-link"
+                th:classappend="${activePage == 'report-lost'} ? 'active'">
+                <span class="sidebar-link-left">Report Lost Item</span>
+            </a>
+            <a th:href="@{/report-found}" class="sidebar-link"
+                th:classappend="${activePage == 'report-found'} ? 'active'">
+                <span class="sidebar-link-left">Report Found Item</span>
+            </a>
 
             <div class="nav-section-label">Personal</div>
             <a th:href="@{/matches}" class="sidebar-link" th:classappend="${activePage == 'matches'} ? 'active'">
@@ -74,26 +78,32 @@
                 <span class="sidebar-link-left">My Profile</span>
             </a>
 
-        <div class="nav-section-label" th:if="${isStaff}">Administration</div>
-        <a th:href="@{/admin/claims}" class="sidebar-link" th:classappend="${activePage == 'admin-claims'} ? 'active'" th:if="${isStaff}">
-            <span class="sidebar-link-left">Claim Review Queue</span>
-        </a>
-        <a th:href="@{/admin/matches}" class="sidebar-link" th:classappend="${activePage == 'admin-matches'} ? 'active'" th:if="${isStaff}">
-            <span class="sidebar-link-left">Match Suggestions</span>
-        </a>
-        <a th:href="@{/admin/emails}" class="sidebar-link" th:classappend="${activePage == 'admin-emails'} ? 'active'" th:if="${isStaff}">
-            <span class="sidebar-link-left">Email &amp; SMS Logs</span>
-        </a>
-        <a th:href="@{/admin/reports}" class="sidebar-link" th:classappend="${activePage == 'admin-reports'} ? 'active'" th:if="${isStaff}">
-            <span class="sidebar-link-left">Manage Reports</span>
-        </a>
-        <a th:href="@{/admin/qr}" class="sidebar-link" th:classappend="${activePage == 'admin-qr'} ? 'active'" th:if="${isStaff}">
-            <span class="sidebar-link-left">QR Verification</span>
-        </a>
-        <a th:href="@{/admin/users}" class="sidebar-link" th:classappend="${activePage == 'admin-users'} ? 'active'" th:if="${isAdmin}">
-            <span class="sidebar-link-left">Manage Users</span>
-        </a>
-    </nav>
+            <div class="nav-section-label" th:if="${isStaff}">Administration</div>
+            <a th:href="@{/admin/claims}" class="sidebar-link"
+                th:classappend="${activePage == 'admin-claims'} ? 'active'" th:if="${isStaff}">
+                <span class="sidebar-link-left">Claim Review Queue</span>
+            </a>
+            <a th:href="@{/admin/matches}" class="sidebar-link"
+                th:classappend="${activePage == 'admin-matches'} ? 'active'" th:if="${isStaff}">
+                <span class="sidebar-link-left">Match Suggestions</span>
+            </a>
+            <a th:href="@{/admin/emails}" class="sidebar-link"
+                th:classappend="${activePage == 'admin-emails'} ? 'active'" th:if="${isStaff}">
+                <span class="sidebar-link-left">Email &amp; SMS Logs</span>
+            </a>
+            <a th:href="@{/admin/reports}" class="sidebar-link"
+                th:classappend="${activePage == 'admin-reports'} ? 'active'" th:if="${isStaff}">
+                <span class="sidebar-link-left">Manage Reports</span>
+            </a>
+            <a th:href="@{/admin/qr}" class="sidebar-link" th:classappend="${activePage == 'admin-qr'} ? 'active'"
+                th:if="${isStaff}">
+                <span class="sidebar-link-left">QR Verification</span>
+            </a>
+            <a th:href="@{/admin/users}" class="sidebar-link" th:classappend="${activePage == 'admin-users'} ? 'active'"
+                th:if="${isAdmin}">
+                <span class="sidebar-link-left">Manage Users</span>
+            </a>
+        </nav>
 
         <div class="sidebar-footer" th:if="${currentUser != null}">
             <div class="user-chip">
