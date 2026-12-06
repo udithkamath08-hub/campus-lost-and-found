@@ -4,7 +4,6 @@ import com.campus.lostfound.dto.MatchResponse;
 import com.campus.lostfound.model.Item;
 import com.campus.lostfound.model.ItemCategory;
 import com.campus.lostfound.model.ItemStatus;
-import com.campus.lostfound.model.Match;
 import com.campus.lostfound.model.ReportType;
 import com.campus.lostfound.repository.ItemRepository;
 import com.campus.lostfound.repository.MatchRepository;
