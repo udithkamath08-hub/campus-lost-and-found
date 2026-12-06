@@ -29,7 +29,7 @@ A full-stack, production-quality **BMSCE FINDIT** Lost & Found web application e
 ---
 
 ## 1. Project Introduction
-**BMSCE FINDIT** is an exclusive institutional Lost & Found recovery platform for verified BMSCE students, faculty members, and campus security administrators. Access is restricted to institutional credentials (`@bmsce.ac.in`, USN / Employee ID, Email OTP, and authorized directory / admin verification), featuring bidirectional weighted matching, automatic transactional Email & SMS alerts, cryptographic QR item tags, and one-time Handover OTP verification.
+**BMSCE FINDIT** is an exclusive institutional Lost & Found recovery platform for verified BMSCE students, faculty members, and campus security administrators. Access is restricted to institutional credentials (`@bmsce.ac.in`, Department & Academic Year for students, Employee ID for faculty, Email OTP, and authorized directory / admin verification), featuring bidirectional weighted matching, automatic transactional Email & SMS alerts, cryptographic QR item tags, and one-time Handover OTP verification.
 
 ## 2. Problem Statement
 On large university campuses, misplaced items such as laptops, ID cards, bags, keys, and textbooks are often reported across disconnected notice boards, messaging groups, or department desks. Owners struggle to know where to look, finders have no structured way to verify ownership safely, and security offices lack digital tracking and analytics.

@@ -114,6 +114,8 @@ class WebPagesIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Student Registration")))
                 .andExpect(content().string(containsString("Faculty Registration")))
+                .andExpect(content().string(not(containsString("id=\"usn\""))))
+                .andExpect(content().string(not(containsString("University Seat Number"))))
                 .andExpect(content().string(not(containsString("campus-logo"))))
                 .andReturn().getResponse().getContentAsString().replaceAll("\\s+", " ");
         assertThat(registerHtml).contains(

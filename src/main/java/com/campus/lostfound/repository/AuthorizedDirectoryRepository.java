@@ -12,6 +12,8 @@ public interface AuthorizedDirectoryRepository extends MongoRepository<Authorize
     Optional<AuthorizedDirectoryEntry> findByRoleAndInstitutionalIdIgnoreCaseAndEmailIgnoreCaseAndActiveTrue(
             Role role, String institutionalId, String email);
 
+    Optional<AuthorizedDirectoryEntry> findFirstByRoleAndEmailIgnoreCaseAndActiveTrue(Role role, String email);
+
     boolean existsByInstitutionalIdIgnoreCase(String institutionalId);
 
     boolean existsByEmailIgnoreCase(String email);

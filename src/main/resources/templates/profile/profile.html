@@ -41,9 +41,9 @@
                                 <input class="form-control" type="email" th:value="${user.email}" disabled>
                             </div>
 
-                            <div class="form-group" th:if="${user.usn != null}">
-                                <label class="form-label">USN</label>
-                                <input class="form-control" type="text" th:value="${user.usn}" disabled>
+                            <div class="form-group" th:if="${user.academicYear != null}">
+                                <label class="form-label">Academic Year</label>
+                                <input class="form-control" type="text" th:value="${user.academicYear}" disabled>
                             </div>
 
                             <div class="form-group" th:if="${user.employeeId != null}">

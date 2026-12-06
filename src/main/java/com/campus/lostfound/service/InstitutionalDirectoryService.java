@@ -4,7 +4,13 @@ import com.campus.lostfound.exception.BadRequestException;
 import com.campus.lostfound.model.AuthorizedDirectoryEntry;
 import com.campus.lostfound.model.Role;
 import com.campus.lostfound.repository.AuthorizedDirectoryRepository;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
@@ -21,11 +27,14 @@ public class InstitutionalDirectoryService {
     public static final String RESTRICTED_ACCESS_MSG =
             "Access restricted. BMSCE FINDIT is exclusively available to verified BMSCE students and faculty members.";
 
-    private static final Pattern BMSCE_USN_PATTERN = Pattern.compile("^1BM\\d{2}[A-Z]{2,4}\\d{3}$");
+    private static final Logger log = LoggerFactory.getLogger(InstitutionalDirectoryService.class);
     private static final Pattern FACULTY_ID_PATTERN = Pattern.compile("^[A-Z0-9\\-]{4,30}$");
 
     private final AuthorizedDirectoryRepository directoryRepository;
     private final Set<String> allowedDomains;
+
+    @Autowired(required = false)
+    private MongoTemplate mongoTemplate;
 
     public InstitutionalDirectoryService(
             AuthorizedDirectoryRepository directoryRepository,
@@ -37,23 +46,30 @@ public class InstitutionalDirectoryService {
                 .collect(Collectors.toSet());
     }
 
+    @PostConstruct
+    void dropLegacyNonSparseInstitutionalIdIndex() {
+        if (mongoTemplate == null) {
+            return;
+        }
+        try {
+            IndexOperations indexOps = mongoTemplate.indexOps(AuthorizedDirectoryEntry.class);
+            boolean hasLegacy = indexOps.getIndexInfo().stream()
+                    .anyMatch(idx -> "institutionalId".equals(idx.getName()) && !idx.isSparse());
+            if (hasLegacy) {
+                indexOps.dropIndex("institutionalId");
+                log.info("Dropped legacy non-sparse institutionalId index on authorized_directory.");
+            }
+        } catch (Exception ex) {
+            log.debug("Legacy institutionalId index check skipped: {}", ex.getMessage());
+        }
+    }
+
     public boolean isAllowedInstitutionalEmail(String email) {
         if (email == null || !email.contains("@")) {
             return false;
         }
         String domain = email.substring(email.lastIndexOf('@') + 1).trim().toLowerCase(Locale.ROOT);
         return allowedDomains.contains(domain);
-    }
-
-    public String normalizeAndValidateUsn(String usn) {
-        if (usn == null || usn.isBlank()) {
-            throw new BadRequestException("USN (University Seat Number) is required for student registration.");
-        }
-        String normalized = usn.trim().toUpperCase(Locale.ROOT);
-        if (!BMSCE_USN_PATTERN.matcher(normalized).matches()) {
-            throw new BadRequestException("Invalid BMSCE USN format (expected e.g. 1BM22CS001).");
-        }
-        return normalized;
     }
 
     public String normalizeAndValidateEmployeeId(String employeeId) {
@@ -68,7 +84,15 @@ public class InstitutionalDirectoryService {
     }
 
     public boolean verifyAgainstAuthorizedDirectory(Role role, String institutionalId, String email) {
-        if (role == null || institutionalId == null || email == null) {
+        if (role == null || email == null || email.isBlank()) {
+            return false;
+        }
+        if (role == Role.STUDENT) {
+            return directoryRepository
+                    .findFirstByRoleAndEmailIgnoreCaseAndActiveTrue(Role.STUDENT, email.trim())
+                    .isPresent();
+        }
+        if (institutionalId == null || institutionalId.isBlank()) {
             return false;
         }
         Optional<AuthorizedDirectoryEntry> entry = directoryRepository
@@ -84,9 +108,12 @@ public class InstitutionalDirectoryService {
         if (!isAllowedInstitutionalEmail(email)) {
             throw new BadRequestException("Directory email must belong to an approved BMSCE domain.");
         }
-        String normId = role == Role.STUDENT
-                ? normalizeAndValidateUsn(institutionalId)
-                : normalizeAndValidateEmployeeId(institutionalId);
+        String normId = null;
+        if (role == Role.FACULTY) {
+            normId = normalizeAndValidateEmployeeId(institutionalId);
+        } else if (institutionalId != null && !institutionalId.isBlank()) {
+            normId = institutionalId.trim().toUpperCase(Locale.ROOT);
+        }
 
         AuthorizedDirectoryEntry entry = new AuthorizedDirectoryEntry();
         entry.setRole(role);

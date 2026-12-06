@@ -117,7 +117,6 @@ class AuthAndSecurityIntegrationTest {
         outsider.setPassword("SecurePass123");
         outsider.setConfirmPassword("SecurePass123");
         outsider.setRole(Role.STUDENT);
-        outsider.setUsn("1BM23CS123");
         outsider.setDepartment("CSE");
         outsider.setAcademicYear("2nd Year");
 
@@ -130,8 +129,8 @@ class AuthAndSecurityIntegrationTest {
     }
 
     @Test
-    void studentRegistrationRequiresEmailOtpBlocksUnverifiedLoginAndValidatesDirectory() throws Exception {
-        directoryService.addDirectoryEntry(Role.STUDENT, "1BM23CS042",
+    void studentRegistrationWorksWithoutUsnRequiresEmailOtpAndSupportsMultipleStudents() throws Exception {
+        directoryService.addDirectoryEntry(Role.STUDENT, null,
                 "charlie.cs23@bmsce.ac.in", "Charlie Parker", "CSE");
 
         RegisterRequest req = new RegisterRequest();
@@ -140,7 +139,6 @@ class AuthAndSecurityIntegrationTest {
         req.setPassword("SecurePass123");
         req.setConfirmPassword("SecurePass123");
         req.setRole(Role.STUDENT);
-        req.setUsn("1BM23CS042");
         req.setDepartment("CSE");
         req.setAcademicYear("3rd Year");
 
@@ -152,6 +150,7 @@ class AuthAndSecurityIntegrationTest {
                 .andExpect(jsonPath("$.data.approvalStatus").value("PENDING_EMAIL_OTP"));
 
         User saved = userRepository.findByEmail("charlie.cs23@bmsce.ac.in").orElseThrow();
+        assertThat(saved.getUsn()).isNull();
         assertThat(passwordEncoder.matches("SecurePass123", saved.getPassword())).isTrue();
         assertThat(saved.isEmailVerified()).isFalse();
 
@@ -160,24 +159,62 @@ class AuthAndSecurityIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?unverified=true"));
 
-        // Duplicate registration with different email but SAME USN must fail (1 account per USN)
-        RegisterRequest sameUsn = new RegisterRequest();
-        sameUsn.setName("Impostor Student");
-        sameUsn.setEmail("impostor.cs23@bmsce.ac.in");
-        sameUsn.setPassword("SecurePass123");
-        sameUsn.setConfirmPassword("SecurePass123");
-        sameUsn.setRole(Role.STUDENT);
-        sameUsn.setUsn("1BM23CS042");
-        sameUsn.setDepartment("CSE");
-        sameUsn.setAcademicYear("3rd Year");
+        // Duplicate email registration must fail with 409 Conflict
+        mockMvc.perform(post("/api/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isConflict());
+
+        // Second student registering WITHOUT USN (not in directory) also succeeds -> PENDING_ADMIN_APPROVAL after OTP
+        RegisterRequest secondStudent = new RegisterRequest();
+        secondStudent.setName("Meera Iyer");
+        secondStudent.setEmail("meera.ec23@bmsce.ac.in");
+        secondStudent.setPassword("SecurePass123");
+        secondStudent.setConfirmPassword("SecurePass123");
+        secondStudent.setRole(Role.STUDENT);
+        secondStudent.setDepartment("ECE");
+        secondStudent.setAcademicYear("2nd Year");
 
         mockMvc.perform(post("/api/auth/register")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(sameUsn)))
-                .andExpect(status().isConflict());
+                        .content(objectMapper.writeValueAsString(secondStudent)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.approvalStatus").value("PENDING_EMAIL_OTP"));
 
-        // Verify email OTP -> matches directory -> auto-APPROVED -> login succeeds
+        User savedMeera = userRepository.findByEmail("meera.ec23@bmsce.ac.in").orElseThrow();
+        assertThat(savedMeera.getUsn()).isNull();
+        OtpVerification meeraOtp = otpRepository.findTopByUserIdAndPurposeOrderByCreatedAtDesc(
+                savedMeera.getId(), OtpPurpose.EMAIL_VERIFICATION).orElseThrow();
+        meeraOtp.setOtpHash(otpService.hashCode("556677"));
+        otpRepository.save(meeraOtp);
+
+        mockMvc.perform(post("/api/auth/verify-email-otp")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "meera.ec23@bmsce.ac.in",
+                                "otp", "556677"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailVerified").value(true))
+                .andExpect(jsonPath("$.data.approvalStatus").value("PENDING_ADMIN_APPROVAL"));
+
+        // Admin-assisted student verification -> login succeeds
+        mockMvc.perform(post("/api/admin/users/" + savedMeera.getId() + "/approve")
+                        .with(user(new com.campus.lostfound.security.CustomUserDetails(admin)))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"remarks\":\"Verified BMSCE student via admin review.\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.approvalStatus").value("APPROVED"));
+
+        mockMvc.perform(formLogin("/login").user("email", "meera.ec23@bmsce.ac.in").password("SecurePass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"));
+
+        // Verify directory student's email OTP -> auto-APPROVED -> login succeeds
         OtpVerification otp = otpRepository.findTopByUserIdAndPurposeOrderByCreatedAtDesc(
                 saved.getId(), OtpPurpose.EMAIL_VERIFICATION).orElseThrow();
         otp.setOtpHash(otpService.hashCode("246810"));
@@ -196,6 +233,43 @@ class AuthAndSecurityIntegrationTest {
                 .andExpect(jsonPath("$.data.approvalStatus").value("APPROVED"));
 
         mockMvc.perform(formLogin("/login").user("email", "charlie.cs23@bmsce.ac.in").password("SecurePass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"));
+    }
+
+    @Test
+    void studentWebFormSignupWithoutUsnThenOtpVerificationAndLoginSucceeds() throws Exception {
+        directoryService.addDirectoryEntry(Role.STUDENT, null,
+                "rohan.ise24@bmsce.ac.in", "Rohan Kulkarni", "ISE");
+
+        mockMvc.perform(post("/register")
+                        .with(csrf())
+                        .param("role", "STUDENT")
+                        .param("name", "Rohan Kulkarni")
+                        .param("email", "rohan.ise24@bmsce.ac.in")
+                        .param("department", "ISE")
+                        .param("academicYear", "2nd Year")
+                        .param("password", "RohanPass123")
+                        .param("confirmPassword", "RohanPass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/verify-email?email=rohan.ise24@bmsce.ac.in"));
+
+        User rohan = userRepository.findByEmail("rohan.ise24@bmsce.ac.in").orElseThrow();
+        OtpVerification otp = otpRepository.findTopByUserIdAndPurposeOrderByCreatedAtDesc(
+                rohan.getId(), OtpPurpose.EMAIL_VERIFICATION).orElseThrow();
+        otp.setOtpHash(otpService.hashCode("778899"));
+        otpRepository.save(otp);
+
+        mockMvc.perform(post("/verify-email")
+                        .with(csrf())
+                        .param("email", "rohan.ise24@bmsce.ac.in")
+                        .param("otp", "778899"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?verified=true"));
+
+        mockMvc.perform(formLogin("/login")
+                        .user("email", "rohan.ise24@bmsce.ac.in")
+                        .password("RohanPass123"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"));
     }

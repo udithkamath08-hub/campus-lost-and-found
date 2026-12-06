@@ -47,23 +47,16 @@
                     <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
                 </div>
 
-                <div id="studentFields" class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label" for="usn">USN (University Seat Number) *</label>
-                        <input class="form-control" type="text" id="usn" th:field="*{usn}"
-                            placeholder="e.g. 1BM22CS001">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="academicYear">Current Academic Year *</label>
-                        <select class="form-control" id="academicYear" th:field="*{academicYear}">
-                            <option value="">Select Year</option>
-                            <option value="1st Year">1st Year</option>
-                            <option value="2nd Year">2nd Year</option>
-                            <option value="3rd Year">3rd Year</option>
-                            <option value="4th Year">4th Year</option>
-                            <option value="PG / M.Tech / MCA">PG / M.Tech / MCA</option>
-                        </select>
-                    </div>
+                <div id="studentFields" class="form-group">
+                    <label class="form-label" for="academicYear">Current Academic Year *</label>
+                    <select class="form-control" id="academicYear" th:field="*{academicYear}">
+                        <option value="">Select Year</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                        <option value="PG / M.Tech / MCA">PG / M.Tech / MCA</option>
+                    </select>
                 </div>
 
                 <div id="facultyFields" class="form-group" style="display:none;">
@@ -114,25 +107,22 @@
             const facultyFields = document.getElementById("facultyFields");
             const tabStudent = document.getElementById("tabStudent");
             const tabFaculty = document.getElementById("tabFaculty");
-            const usnInput = document.getElementById("usn");
             const yearInput = document.getElementById("academicYear");
             const empInput = document.getElementById("employeeId");
 
             roleField.value = role;
             if (role === "FACULTY") {
                 studentFields.style.display = "none";
-                facultyFields.style.display = "flex";
+                facultyFields.style.display = "block";
                 tabFaculty.className = "btn btn-primary btn-sm";
                 tabStudent.className = "btn btn-secondary btn-sm";
-                usnInput.required = false;
                 yearInput.required = false;
                 empInput.required = true;
             } else {
-                studentFields.style.display = "grid";
+                studentFields.style.display = "block";
                 facultyFields.style.display = "none";
                 tabStudent.className = "btn btn-primary btn-sm";
                 tabFaculty.className = "btn btn-secondary btn-sm";
-                usnInput.required = true;
                 yearInput.required = true;
                 empInput.required = false;
             }

@@ -325,7 +325,7 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     public String addDirectoryEntry(
             @RequestParam("role") Role role,
-            @RequestParam("institutionalId") String institutionalId,
+            @RequestParam(value = "institutionalId", required = false) String institutionalId,
             @RequestParam("email") String email,
             @RequestParam("fullName") String fullName,
             @RequestParam(value = "department", required = false) String department,

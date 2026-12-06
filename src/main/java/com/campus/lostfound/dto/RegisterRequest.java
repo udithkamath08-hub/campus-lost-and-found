@@ -29,9 +29,6 @@ public class RegisterRequest {
     @Size(max = 100, message = "Department must not exceed 100 characters")
     private String department;
 
-    @Size(max = 30, message = "USN must not exceed 30 characters")
-    private String usn;
-
     @Size(max = 40, message = "Academic year must not exceed 40 characters")
     private String academicYear;
 
@@ -87,14 +84,6 @@ public class RegisterRequest {
 
     public void setDepartment(String department) {
         this.department = department;
-    }
-
-    public String getUsn() {
-        return usn;
-    }
-
-    public void setUsn(String usn) {
-        this.usn = usn;
     }
 
     public String getAcademicYear() {

@@ -90,14 +90,9 @@ public class UserService {
         user.setDepartment(request.getDepartment().trim());
 
         if (request.getRole() == Role.STUDENT) {
-            String usn = directoryService.normalizeAndValidateUsn(request.getUsn());
-            if (userRepository.existsByUsnIgnoreCase(usn)) {
-                throw new DuplicateResourceException("An account is already registered for USN " + usn + ".");
-            }
             if (request.getAcademicYear() == null || request.getAcademicYear().isBlank()) {
                 throw new BadRequestException("Current academic year is required for student registration.");
             }
-            user.setUsn(usn);
             user.setAcademicYear(request.getAcademicYear().trim());
         } else {
             String empId = directoryService.normalizeAndValidateEmployeeId(request.getEmployeeId());
@@ -137,7 +132,7 @@ public class UserService {
         otpService.verifyOtp(user.getId(), normalizedEmail, OtpPurpose.EMAIL_VERIFICATION, otpCode);
         user.setEmailVerified(true);
 
-        String instId = user.getRole() == Role.STUDENT ? user.getUsn() : user.getEmployeeId();
+        String instId = user.getRole() == Role.FACULTY ? user.getEmployeeId() : null;
         boolean inDirectory = directoryService.verifyAgainstAuthorizedDirectory(user.getRole(), instId, normalizedEmail);
         user.setDirectoryVerified(inDirectory);
 
@@ -145,12 +140,12 @@ public class UserService {
             user.setApprovalStatus(AccountApprovalStatus.APPROVED);
             user.setApprovalRemarks("Automatically verified against authorized BMSCE directory.");
             auditLogService.record("ACCOUNT_DIRECTORY_VERIFIED", user.getId(), user.getEmail(), user.getId(),
-                    "Verified email OTP and matched authorized BMSCE directory (" + instId + ")", false);
+                    "Verified email OTP and matched authorized BMSCE directory", false);
         } else {
             user.setApprovalStatus(AccountApprovalStatus.PENDING_ADMIN_APPROVAL);
-            user.setApprovalRemarks("Email verified. Awaiting manual administrator verification of institutional ID.");
+            user.setApprovalRemarks("Email verified. Awaiting manual administrator verification.");
             auditLogService.record("ACCOUNT_PENDING_APPROVAL", user.getId(), user.getEmail(), user.getId(),
-                    "Email OTP verified; queued for manual admin approval (" + instId + ")", false);
+                    "Email OTP verified; queued for manual admin approval", false);
         }
 
         return UserResponse.fromUser(userRepository.save(user));

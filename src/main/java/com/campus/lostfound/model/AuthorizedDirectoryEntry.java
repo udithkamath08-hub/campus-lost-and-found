@@ -22,9 +22,8 @@ public class AuthorizedDirectoryEntry {
     @NotNull
     private Role role;
 
-    @NotBlank
-    @Indexed(unique = true)
-    private String institutionalId; // USN for STUDENT or Employee ID for FACULTY (uppercase)
+    @Indexed(name = "inst_id_sparse_idx", unique = true, sparse = true)
+    private String institutionalId; // Employee ID for FACULTY (optional for STUDENT)
 
     @NotBlank
     @Indexed(unique = true)
