@@ -10,7 +10,9 @@
     <main class="auth-wrapper">
         <div class="auth-card">
             <div class="auth-header">
-                <div style="font-weight:800; font-size:0.9rem; letter-spacing:0.08em; color:var(--blue-primary); margin-bottom:0.35rem;">BMSCE FINDIT</div>
+                <div
+                    style="font-weight:800; font-size:0.9rem; letter-spacing:0.08em; color:var(--blue-primary); margin-bottom:0.35rem;">
+                    BMSCE FINDIT</div>
                 <h1>Sign In to Portal</h1>
                 <p>Exclusively for verified BMSCE students, faculty &amp; staff</p>
             </div>
@@ -23,7 +25,8 @@
                 You have been securely signed out.
             </div>
             <div class="alert alert-warning" th:if="${param.unverified != null}">
-                Your email OTP is not yet verified. <a th:href="@{/verify-email}" style="font-weight:700;">Verify Email OTP</a>
+                Your email OTP is not yet verified. <a th:href="@{/verify-email}" style="font-weight:700;">Verify Email
+                    OTP</a>
             </div>
             <div class="alert alert-warning" th:if="${param.pending_approval != null}">
                 Your institutional ID is awaiting administrator approval. Please check back once approved.
@@ -45,12 +48,14 @@
                 <input type="hidden" name="next" th:if="${next != null}" th:value="${next}">
                 <div class="form-group">
                     <label class="form-label" for="email">Institutional Email Address</label>
-                    <input class="form-control" type="email" id="email" name="email" placeholder="yourname@bmsce.ac.in" required autofocus>
+                    <input class="form-control" type="email" id="email" name="email" placeholder="yourname@bmsce.ac.in"
+                        required autofocus>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="password">Password</label>
-                    <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" required>
+                    <input class="form-control" type="password" id="password" name="password"
+                        placeholder="Enter your password" required>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">Sign In</button>

@@ -15,103 +15,111 @@
             <main class="content-wrapper">
                 <div th:replace="~{fragments/layout :: flashMessages}"></div>
 
-            <section class="card" style="margin-bottom: 1.5rem; background: linear-gradient(120deg, #0B1220, #2457C5); color: #FFFFFF; border-bottom: 3px solid var(--gold-accent);">
-                <div class="card-header-row" style="margin-bottom: 0;">
-                    <div>
-                        <span class="badge" style="background:var(--gold-soft); color:#FDE68A; border:1px solid rgba(244,185,46,0.45); margin-bottom: 0.5rem;">FACULTY PORTAL</span>
-                        <h2 style="margin:0; font-size:1.45rem;" th:text="'Welcome, Prof. ' + ${user.name}">Welcome</h2>
-                        <p style="margin:0.35rem 0 0; color:#CBD5E1; font-size:0.9rem;">
-                            <span th:text="${user.email}">email</span>
-                            <span th:if="${user.department != null and !#strings.isEmpty(user.department)}"
-                                  th:text="' • Department of ' + ${user.department}"></span>
-                        </p>
-                    </div>
-                    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-                        <a th:href="@{/report-lost}" class="btn btn-gold">+ Report Lost Item</a>
-                        <a th:href="@{/report-found}" class="btn btn-outline-light">+ Report Found Item</a>
-                    </div>
-                </div>
-            </section>
-
-            <section class="stats-grid">
-                <div class="stat-card">
-                    <span class="stat-label">My Lost Reports</span>
-                    <span class="stat-value" th:text="${stats.totalLostReports}">0</span>
-                    <span class="stat-hint">Reported missing belongings</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">My Found Reports</span>
-                    <span class="stat-value" th:text="${stats.totalFoundReports}">0</span>
-                    <span class="stat-hint">Classroom or lab found items</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Possible Matches</span>
-                    <span class="stat-value" style="color:var(--blue-primary);" th:text="${stats.possibleMatches}">0</span>
-                    <span class="stat-hint">Smart matching suggestions</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Pending Claims</span>
-                    <span class="stat-value" style="color:var(--warning);" th:text="${stats.pendingClaims}">0</span>
-                    <span class="stat-hint">Awaiting or approved review</span>
-                </div>
-            </section>
-
-            <section class="quick-actions-grid">
-                <a th:href="@{/report-lost}" class="quick-action-tile">
-                    <span class="quick-action-title">Report Lost Item</span>
-                    <span class="quick-action-desc">Report misplaced items or devices</span>
-                </a>
-                <a th:href="@{/report-found}" class="quick-action-tile">
-                    <span class="quick-action-title">Report Found Item</span>
-                    <span class="quick-action-desc">Log items found in lecture halls</span>
-                </a>
-                <a th:href="@{/browse}" class="quick-action-tile">
-                    <span class="quick-action-title">Browse Items</span>
-                    <span class="quick-action-desc">Search campus lost &amp; found catalog</span>
-                </a>
-                <a th:href="@{/my-reports}" class="quick-action-tile">
-                    <span class="quick-action-title">View My Reports</span>
-                    <span class="quick-action-desc">Manage your submitted reports</span>
-                </a>
-                <a th:href="@{/my-claims}" class="quick-action-tile">
-                    <span class="quick-action-title">View My Claims</span>
-                    <span class="quick-action-desc">Track claim approvals</span>
-                </a>
-                <a th:href="@{/notifications}" class="quick-action-tile">
-                    <span class="quick-action-title">My Notifications</span>
-                    <span class="quick-action-desc" th:text="${stats.unreadNotifications} + ' unread alert(s)'">0 unread</span>
-                </a>
-                <a th:href="@{/profile#notifications}" class="quick-action-tile">
-                    <span class="quick-action-title">Notification Settings</span>
-                    <span class="quick-action-desc"
-                          th:text="${'Email: ' + (user.emailNotificationsEnabled ? 'ON' : 'OFF') + ' • SMS: ' + (user.smsNotificationsEnabled ? 'ON' : 'OFF')}">Settings</span>
-                </a>
-            </section>
-
-            <div class="two-col-grid">
-                <section class="card">
-                    <div class="card-header-row">
-                        <h3 class="card-title">Smart Match Suggestions</h3>
-                        <a th:href="@{/matches}" class="btn btn-secondary btn-sm">See All</a>
-                    </div>
-                    <div th:if="${#lists.isEmpty(topMatches)}" style="color:var(--text-secondary); font-size:0.9rem;">
-                        No smart match suggestions right now.
-                    </div>
-                    <div th:each="m : ${topMatches}" class="match-card" style="margin-bottom:0.85rem;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <strong th:text="${m.matchedItem.title}">Matched Item</strong>
-                            <span class="badge" th:classappend="${m.confidenceBadgeClass}"
-                                  th:text="${m.matchScore + '% Match'}">85%</span>
+                <section class="card"
+                    style="margin-bottom: 1.5rem; background: linear-gradient(120deg, #0B1220, #2457C5); color: #FFFFFF; border-bottom: 3px solid var(--gold-accent);">
+                    <div class="card-header-row" style="margin-bottom: 0;">
+                        <div>
+                            <span class="badge"
+                                style="background:var(--gold-soft); color:#FDE68A; border:1px solid rgba(244,185,46,0.45); margin-bottom: 0.5rem;">FACULTY
+                                PORTAL</span>
+                            <h2 style="margin:0; font-size:1.45rem;" th:text="'Welcome, Prof. ' + ${user.name}">Welcome
+                            </h2>
+                            <p style="margin:0.35rem 0 0; color:#CBD5E1; font-size:0.9rem;">
+                                <span th:text="${user.email}">email</span>
+                                <span th:if="${user.department != null and !#strings.isEmpty(user.department)}"
+                                    th:text="' • Department of ' + ${user.department}"></span>
+                            </p>
                         </div>
-                        <div style="font-size:0.83rem; color:var(--text-secondary);">
-                            <span th:text="${m.matchedItem.reportType}">FOUND</span> at
-                            <span th:text="${m.matchedItem.location}">Hall</span>
+                        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+                            <a th:href="@{/report-lost}" class="btn btn-gold">+ Report Lost Item</a>
+                            <a th:href="@{/report-found}" class="btn btn-outline-light">+ Report Found Item</a>
                         </div>
-                        <a th:href="@{/items/{id}(id=${m.matchedItem.id})}" class="btn btn-primary btn-sm">View Details</a>
                     </div>
                 </section>
 
-                <section class="card">
+                <section class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">My Lost Reports</span>
+                        <span class="stat-value" th:text="${stats.totalLostReports}">0</span>
+                        <span class="stat-hint">Reported missing belongings</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">My Found Reports</span>
+                        <span class="stat-value" th:text="${stats.totalFoundReports}">0</span>
+                        <span class="stat-hint">Classroom or lab found items</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Possible Matches</span>
+                        <span class="stat-value" style="color:var(--blue-primary);"
+                            th:text="${stats.possibleMatches}">0</span>
+                        <span class="stat-hint">Smart matching suggestions</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Pending Claims</span>
+                        <span class="stat-value" style="color:var(--warning);" th:text="${stats.pendingClaims}">0</span>
+                        <span class="stat-hint">Awaiting or approved review</span>
+                    </div>
+                </section>
+
+                <section class="quick-actions-grid">
+                    <a th:href="@{/report-lost}" class="quick-action-tile">
+                        <span class="quick-action-title">Report Lost Item</span>
+                        <span class="quick-action-desc">Report misplaced items or devices</span>
+                    </a>
+                    <a th:href="@{/report-found}" class="quick-action-tile">
+                        <span class="quick-action-title">Report Found Item</span>
+                        <span class="quick-action-desc">Log items found in lecture halls</span>
+                    </a>
+                    <a th:href="@{/browse}" class="quick-action-tile">
+                        <span class="quick-action-title">Browse Items</span>
+                        <span class="quick-action-desc">Search campus lost &amp; found catalog</span>
+                    </a>
+                    <a th:href="@{/my-reports}" class="quick-action-tile">
+                        <span class="quick-action-title">View My Reports</span>
+                        <span class="quick-action-desc">Manage your submitted reports</span>
+                    </a>
+                    <a th:href="@{/my-claims}" class="quick-action-tile">
+                        <span class="quick-action-title">View My Claims</span>
+                        <span class="quick-action-desc">Track claim approvals</span>
+                    </a>
+                    <a th:href="@{/notifications}" class="quick-action-tile">
+                        <span class="quick-action-title">My Notifications</span>
+                        <span class="quick-action-desc" th:text="${stats.unreadNotifications} + ' unread alert(s)'">0
+                            unread</span>
+                    </a>
+                    <a th:href="@{/profile#notifications}" class="quick-action-tile">
+                        <span class="quick-action-title">Notification Settings</span>
+                        <span class="quick-action-desc"
+                            th:text="${'Email: ' + (user.emailNotificationsEnabled ? 'ON' : 'OFF') + ' • SMS: ' + (user.smsNotificationsEnabled ? 'ON' : 'OFF')}">Settings</span>
+                    </a>
+                </section>
+
+                <div class="two-col-grid">
+                    <section class="card">
+                        <div class="card-header-row">
+                            <h3 class="card-title">Smart Match Suggestions</h3>
+                            <a th:href="@{/matches}" class="btn btn-secondary btn-sm">See All</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(topMatches)}"
+                            style="color:var(--text-secondary); font-size:0.9rem;">
+                            No smart match suggestions right now.
+                        </div>
+                        <div th:each="m : ${topMatches}" class="match-card" style="margin-bottom:0.85rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <strong th:text="${m.matchedItem.title}">Matched Item</strong>
+                                <span class="badge" th:classappend="${m.confidenceBadgeClass}"
+                                    th:text="${m.matchScore + '% Match'}">85%</span>
+                            </div>
+                            <div style="font-size:0.83rem; color:var(--text-secondary);">
+                                <span th:text="${m.matchedItem.reportType}">FOUND</span> at
+                                <span th:text="${m.matchedItem.location}">Hall</span>
+                            </div>
+                            <a th:href="@{/items/{id}(id=${m.matchedItem.id})}" class="btn btn-primary btn-sm">View
+                                Details</a>
+                        </div>
+                    </section>
+
+                    <section class="card">
                         <div class="card-header-row">
                             <h3 class="card-title">Notifications</h3>
                             <a th:href="@{/notifications}" class="btn btn-secondary btn-sm">View All</a>

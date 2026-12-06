@@ -19,4 +19,3 @@ public interface EmailNotificationRepository extends MongoRepository<EmailNotifi
 
     long countByStatus(EmailStatus status);
 }
-
