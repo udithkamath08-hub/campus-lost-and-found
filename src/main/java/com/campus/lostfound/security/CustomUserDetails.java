@@ -94,8 +94,13 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return accountActive
-                && emailVerified
-                && approvalStatus == AccountApprovalStatus.APPROVED;
+        if (!accountActive || approvalStatus != AccountApprovalStatus.APPROVED) {
+            return false;
+        }
+        // Admin and Campus Security are provisioned directly and never use public self-signup OTP
+        if (role == Role.ADMIN || role == Role.CAMPUS_SECURITY) {
+            return true;
+        }
+        return emailVerified;
     }
 }

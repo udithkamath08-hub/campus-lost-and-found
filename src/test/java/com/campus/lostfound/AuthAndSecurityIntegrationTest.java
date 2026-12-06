@@ -411,4 +411,23 @@ class AuthAndSecurityIntegrationTest {
         mockMvc.perform(get("/api/admin/dashboard")).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/admin/emails")).andExpect(status().isForbidden());
     }
+
+    @Test
+    void legacyNonInstitutionalAdminEmailStillLogsInCleanly() throws Exception {
+        User legacyAdmin = new User();
+        legacyAdmin.setName("Udith Admin");
+        legacyAdmin.setEmail("udithkamath08@gmail.com");
+        legacyAdmin.setPassword(passwordEncoder.encode("AdminPass123"));
+        legacyAdmin.setRole(Role.ADMIN);
+        legacyAdmin.setEnabled(true);
+        // Simulate pre-upgrade MongoDB document where emailVerified was not yet set
+        legacyAdmin.setEmailVerified(false);
+        userRepository.save(legacyAdmin);
+
+        mockMvc.perform(formLogin("/login")
+                        .user("email", "udithkamath08@gmail.com")
+                        .password("AdminPass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/dashboard"));
+    }
 }

@@ -1,5 +1,6 @@
 package com.campus.lostfound.config;
 
+import com.campus.lostfound.model.AccountApprovalStatus;
 import com.campus.lostfound.model.Role;
 import com.campus.lostfound.model.User;
 import com.campus.lostfound.repository.UserRepository;
@@ -34,6 +35,20 @@ public class AdminInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // Ensure any pre-upgrade ADMIN/CAMPUS_SECURITY records have verified/approved flags populated
+        userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.CAMPUS_SECURITY)
+                .filter(u -> !u.isEmailVerified() || u.getApprovalStatus() == null)
+                .forEach(u -> {
+                    u.setEmailVerified(true);
+                    u.setDirectoryVerified(true);
+                    if (u.getApprovalStatus() == null) {
+                        u.setApprovalStatus(AccountApprovalStatus.APPROVED);
+                    }
+                    userRepository.save(u);
+                    log.info("Migrated legacy staff/admin account flags for {}", u.getEmail());
+                });
+
         if (userRepository.countByRole(Role.ADMIN) > 0) {
             return;
         }
