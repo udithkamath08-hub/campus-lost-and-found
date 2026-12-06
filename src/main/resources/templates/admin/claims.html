@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Claim Queue')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-claims')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Claim Verification Queue')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="card" style="margin-bottom: 1.25rem;">
+                <form th:action="@{/admin/claims}" method="get" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                    <label class="form-label" for="status" style="margin:0;">Filter by Status:</label>
+                    <select class="form-control" id="status" name="status" style="width:auto;">
+                        <option value="">All Claims</option>
+                        <option th:each="st : ${claimStatuses}" th:value="${st}" th:text="${st}" th:selected="${st == selectedStatus}"></option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                    <a th:href="@{/admin/claims}" class="btn btn-secondary btn-sm">Reset</a>
+                </form>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(claims)}">
+                <h3>No claims match the current filter</h3>
+                <p>Submitted ownership claims will appear here for staff review.</p>
+            </div>
+
+            <div class="card" th:if="${!#lists.isEmpty(claims)}">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Report Code</th>
+                            <th>Found Item</th>
+                            <th>Claimant</th>
+                            <th>Status</th>
+                            <th>Submitted</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${claims}">
+                            <td style="font-weight:600;" th:text="${c.itemReportCode}">FND-001</td>
+                            <td th:text="${c.itemTitle}">Item</td>
+                            <td th:text="${c.claimantName}">Claimant</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${c.status.name() == 'APPROVED' or c.status.name() == 'COMPLETED'} ? 'badge-success' : (${c.status.name() == 'REJECTED'} ? 'badge-danger' : 'badge-warning')"
+                                      th:text="${c.status}">PENDING</span>
+                            </td>
+                            <td th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}">Date</td>
+                            <td>
+                                <a th:href="@{/admin/claims/{id}(id=${c.id})}" class="btn btn-primary btn-sm">Review Claim</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

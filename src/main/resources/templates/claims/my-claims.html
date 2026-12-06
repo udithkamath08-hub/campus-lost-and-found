@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Claims')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('my-claims')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('My Ownership Claims')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(claims)}">
+                <h3>No ownership claims submitted</h3>
+                <p>Browse found items and submit an ownership claim if you recognize your belonging.</p>
+                <a th:href="@{/browse(reportType='FOUND')}" class="btn btn-primary btn-sm">Browse Found Items</a>
+            </div>
+
+            <div class="card" th:if="${!#lists.isEmpty(claims)}">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Found Item</th>
+                            <th>Report Code</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Admin Remarks</th>
+                            <th>Item</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${claims}">
+                            <td style="font-weight:600;" th:text="${c.itemTitle}">Item</td>
+                            <td th:text="${c.itemReportCode}">FND-000</td>
+                            <td th:text="${c.itemLocation}">Location</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${c.status.name() == 'APPROVED' or c.status.name() == 'COMPLETED'} ? 'badge-success' : (${c.status.name() == 'REJECTED'} ? 'badge-danger' : 'badge-warning')"
+                                      th:text="${c.status}">PENDING</span>
+                            </td>
+                            <td th:text="${c.adminRemarks != null ? c.adminRemarks : 'Awaiting administrator review'}">Remarks</td>
+                            <td>
+                                <a th:href="@{/items/{id}(id=${c.itemId})}" class="btn btn-secondary btn-sm">View Item</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

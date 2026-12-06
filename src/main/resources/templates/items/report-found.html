@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Report Found Item')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('report-found')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Report Found Item')}"></div>
+
+        <main class="content-wrapper">
+            <div class="container-narrow">
+                <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+                <div class="card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Report a Found Belonging</h2>
+                            <p style="margin:0.25rem 0 0; font-size:0.86rem; color:var(--text-secondary);">
+                                Help reunite a found item with its rightful owner on campus.
+                            </p>
+                        </div>
+                        <span class="badge badge-success">FOUND REPORT</span>
+                    </div>
+
+                    <form th:action="@{/report-found}" th:object="${itemRequest}" method="post" enctype="multipart/form-data" data-loading="true">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="title">Item Name *</label>
+                                <input class="form-control" type="text" id="title" th:field="*{title}" placeholder="e.g. Silver Scientific Calculator" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="category">Category *</label>
+                                <select class="form-control" id="category" th:field="*{category}" required>
+                                    <option value="">Select Category</option>
+                                    <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}"></option>
+                                </select>
+                                <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="location">Location Where Found *</label>
+                                <input class="form-control" type="text" id="location" th:field="*{location}" placeholder="e.g. Science Block Room 304" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('location')}" th:errors="*{location}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="reportDate">Date Found *</label>
+                                <input class="form-control" type="date" id="reportDate" th:field="*{reportDate}" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('reportDate')}" th:errors="*{reportDate}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="approximateTime">Approximate Time (Optional)</label>
+                                <input class="form-control" type="text" id="approximateTime" th:field="*{approximateTime}" placeholder="e.g. Morning 10:15 AM">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="custodyType">Current Item Custody *</label>
+                                <select class="form-control" id="custodyType" th:field="*{custodyType}" required>
+                                    <option th:each="ct : ${custodyTypes}" th:value="${ct}" th:text="${ct.displayName}"></option>
+                                </select>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="image">Item Photograph</label>
+                                <input class="form-control" type="file" id="image" name="image"
+                                       accept=".jpg,.jpeg,.png,.webp" data-preview="foundImgPreview" data-error="foundImgError">
+                                <span class="form-help">Upload a clear photo (JPG, JPEG, PNG, or WEBP up to 5 MB). Avoid capturing sensitive ID numbers clearly.</span>
+                                <span class="field-error" id="foundImgError"></span>
+                                <div class="image-preview-box" id="foundImgPreview"><img src="" alt="Preview"></div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="description">Public Description *</label>
+                                <textarea class="form-control" id="description" th:field="*{description}"
+                                          placeholder="Describe general appearance without revealing secret identifying details..." required></textarea>
+                                <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="privateIdentifyingInfo">Private Verification Notes (Staff Only)</label>
+                                <textarea class="form-control" id="privateIdentifyingInfo" th:field="*{privateIdentifyingInfo}"
+                                          placeholder="Specific contents, serial numbers, or marks to help admins verify the true owner..."></textarea>
+                                <span class="form-help">Stored securely for administrator verification only; never displayed publicly.</span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:0.75rem; justify-content:flex-end; margin-top:0.5rem;">
+                            <a th:href="@{/dashboard}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-success">Submit Found Report</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

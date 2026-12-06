@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Reports')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('my-reports')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('My Reports')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="card-header-row">
+                <h2 style="margin:0; font-size:1.2rem;">My Submitted Lost &amp; Found Reports</h2>
+                <div style="display:flex; gap:0.5rem;">
+                    <a th:href="@{/report-lost}" class="btn btn-primary btn-sm">+ Report Lost</a>
+                    <a th:href="@{/report-found}" class="btn btn-secondary btn-sm">+ Report Found</a>
+                </div>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(reports)}">
+                <h3>You haven't submitted any reports yet</h3>
+                <p>Report a lost or found belonging to get started.</p>
+                <a th:href="@{/report-lost}" class="btn btn-primary btn-sm">Report Lost Item</a>
+            </div>
+
+            <div class="card" th:if="${!#lists.isEmpty(reports)}">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Item</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${reports}">
+                            <td style="font-weight:600;" th:text="${r.reportCode}">CODE</td>
+                            <td th:text="${r.title}">Title</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${r.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                                      th:text="${r.reportType}">TYPE</span>
+                            </td>
+                            <td th:text="${r.categoryDisplay}">Category</td>
+                            <td th:text="${r.location}">Location</td>
+                            <td th:text="${r.reportDate}">Date</td>
+                            <td><span class="badge badge-muted" th:text="${r.status}">OPEN</span></td>
+                            <td>
+                                <div style="display:flex; gap:0.4rem;">
+                                    <a th:href="@{/items/{id}(id=${r.id})}" class="btn btn-secondary btn-sm">View</a>
+                                    <a th:href="@{/items/{id}/edit(id=${r.id})}" class="btn btn-primary btn-sm"
+                                       th:if="${r.status.name() != 'RECOVERED' and r.status.name() != 'REMOVED'}">Edit</a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

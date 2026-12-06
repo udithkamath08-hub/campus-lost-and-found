@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Dashboard')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-dashboard')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Administration & Analytics')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Registered Users</span>
+                    <span class="stat-value" th:text="${stats.totalUsers}">0</span>
+                    <span class="stat-hint">Students, faculty &amp; staff</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Lost Reports</span>
+                    <span class="stat-value" style="color:var(--danger);" th:text="${stats.totalLostReports}">0</span>
+                    <span class="stat-hint">Active &amp; archived</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Found Reports</span>
+                    <span class="stat-value" style="color:var(--success);" th:text="${stats.totalFoundReports}">0</span>
+                    <span class="stat-hint">Reported campus items</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Open Reports</span>
+                    <span class="stat-value" th:text="${stats.openReports}">0</span>
+                    <span class="stat-hint">Unresolved cases</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Pending Claims</span>
+                    <span class="stat-value" style="color:var(--warning);" th:text="${stats.pendingClaims}">0</span>
+                    <span class="stat-hint">Awaiting verification</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Approved Claims</span>
+                    <span class="stat-value" style="color:var(--blue-primary);" th:text="${stats.approvedClaims}">0</span>
+                    <span class="stat-hint">Ready for pickup</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Recovered Items</span>
+                    <span class="stat-value" style="color:var(--success);" th:text="${stats.recoveredItems}">0</span>
+                    <span class="stat-hint">Confirmed returns</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Recovery Rate</span>
+                    <span class="stat-value" th:text="${stats.recoveryPercentage + '%'}">0%</span>
+                    <span class="stat-hint">Recovered / total reports</span>
+                </div>
+            </section>
+
+            <section class="quick-actions-grid">
+                <a th:href="@{/admin/claims}" class="quick-action-tile">
+                    <span class="quick-action-title">Claim Management</span>
+                    <span class="quick-action-desc">Verify ownership evidence</span>
+                </a>
+                <a th:href="@{/admin/reports}" class="quick-action-tile">
+                    <span class="quick-action-title">Report Management</span>
+                    <span class="quick-action-desc">Audit lost &amp; found items</span>
+                </a>
+                <a th:href="@{/admin/qr}" class="quick-action-tile">
+                    <span class="quick-action-title">QR Verification Tags</span>
+                    <span class="quick-action-desc">Generate &amp; revoke item QR codes</span>
+                </a>
+                <a th:href="@{/admin/users}" class="quick-action-tile">
+                    <span class="quick-action-title">User Management</span>
+                    <span class="quick-action-desc">Manage accounts &amp; suspensions</span>
+                </a>
+            </section>
+
+            <div class="two-col-grid">
+                <section class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title">Recent Ownership Claims</h3>
+                        <a th:href="@{/admin/claims}" class="btn btn-secondary btn-sm">Review Queue</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(recentClaims)}" style="color:var(--text-secondary); font-size:0.9rem;">
+                        No claims submitted yet.
+                    </div>
+                    <div class="table-responsive" th:if="${!#lists.isEmpty(recentClaims)}">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Claimant</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${recentClaims}">
+                                <td th:text="${c.itemTitle}">Item</td>
+                                <td th:text="${c.claimantName}">Claimant</td>
+                                <td><span class="badge badge-warning" th:text="${c.status}">PENDING</span></td>
+                                <td><a th:href="@{/admin/claims/{id}(id=${c.id})}" class="btn btn-primary btn-sm">Review</a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title">Recent Item Reports</h3>
+                        <a th:href="@{/admin/reports}" class="btn btn-secondary btn-sm">Manage All</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(recentReports)}" style="color:var(--text-secondary); font-size:0.9rem;">
+                        No reports logged yet.
+                    </div>
+                    <div class="table-responsive" th:if="${!#lists.isEmpty(recentReports)}">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${recentReports}">
+                                <td th:text="${r.reportCode}">CODE</td>
+                                <td><a th:href="@{/items/{id}(id=${r.id})}" th:text="${r.title}">Title</a></td>
+                                <td th:text="${r.reportType}">LOST</td>
+                                <td><span class="badge badge-muted" th:text="${r.status}">OPEN</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Review Claim')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-claims')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Admin Claim Review')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div style="margin-bottom: 1rem;">
+                <a th:href="@{/admin/claims}" class="btn btn-secondary btn-sm">&larr; Back to Claim Queue</a>
+            </div>
+
+            <div class="two-col-grid" style="align-items:start;">
+                <section class="card">
+                    <div class="card-header-row">
+                        <h2 class="card-title">Claimant Ownership Evidence</h2>
+                        <span class="badge"
+                              th:classappend="${claim.status.name() == 'APPROVED' or claim.status.name() == 'COMPLETED'} ? 'badge-success' : (${claim.status.name() == 'REJECTED'} ? 'badge-danger' : 'badge-warning')"
+                              th:text="${claim.status}">PENDING</span>
+                    </div>
+
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary);">CLAIMANT</div>
+                        <div style="font-weight:600;" th:text="${claim.claimantName}">Claimant Name</div>
+                    </div>
+
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary);">OWNERSHIP DESCRIPTION</div>
+                        <p style="margin:0.25rem 0 0;" th:text="${claim.proofDescription}">Proof description</p>
+                    </div>
+
+                    <div th:if="${claim.privateIdentifyingDetails != null}"
+                         style="margin-bottom: 1rem; padding:0.9rem; border-radius:var(--radius-sm); background:#FFFBEB; border:1px solid #FDE68A;">
+                        <div style="font-size:0.78rem; font-weight:700; color:#92400E;">PRIVATE IDENTIFYING DETAILS</div>
+                        <div style="margin-top:0.25rem;" th:text="${claim.privateIdentifyingDetails}">Private details</div>
+                    </div>
+
+                    <div th:if="${claim.evidenceUrl != null}" style="margin-bottom: 1rem;">
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.4rem;">SUPPORTING EVIDENCE PHOTO</div>
+                        <img th:src="${claim.evidenceUrl}" alt="Claim Evidence" style="max-height:260px; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+                    </div>
+
+                    <div th:if="${claim.adminRemarks != null}" style="margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border-color);">
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary);">ADMIN REMARKS</div>
+                        <div th:text="${claim.adminRemarks}">Remarks</div>
+                    </div>
+                </section>
+
+                <div style="display:flex; flex-direction:column; gap:1.25rem;">
+                    <section class="card" th:if="${item != null}">
+                        <div class="card-header-row">
+                            <h3 class="card-title">Associated Found Item</h3>
+                            <span class="badge badge-muted" th:text="${item.reportCode}">FND-000</span>
+                        </div>
+                        <p style="font-weight:700; margin:0 0 0.35rem;" th:text="${item.title}">Item</p>
+                        <p style="margin:0 0 0.75rem; font-size:0.9rem; color:var(--text-secondary);" th:text="${item.description}">Desc</p>
+                        <div style="font-size:0.85rem;">
+                            <div><strong>Location:</strong> <span th:text="${item.location}">Location</span></div>
+                            <div><strong>Date Found:</strong> <span th:text="${item.reportDate}">Date</span></div>
+                            <div><strong>Custody:</strong> <span th:text="${item.custodyDisplay}">Custody</span></div>
+                            <div><strong>Item Status:</strong> <span th:text="${item.status}">OPEN</span></div>
+                        </div>
+                        <div th:if="${item.privateIdentifyingInfo != null}"
+                             style="margin-top:0.85rem; padding:0.75rem; background:#EFF6FF; border-radius:var(--radius-sm); font-size:0.85rem;">
+                            <strong>Staff Private Notes:</strong>
+                            <span th:text="${item.privateIdentifyingInfo}">Staff notes</span>
+                        </div>
+                    </section>
+
+                    <section class="card" th:if="${claim.status.name() != 'COMPLETED' and claim.status.name() != 'REJECTED'}">
+                        <h3 class="card-title" style="margin-bottom:0.85rem;">Verification Decision</h3>
+
+                        <form th:action="@{/admin/claims/{id}/review(id=${claim.id})}" method="post" style="display:flex; flex-direction:column; gap:0.85rem;">
+                            <div class="form-group" style="margin:0;">
+                                <label class="form-label" for="adminRemarks">Administrator Remarks / Rejection Reason</label>
+                                <textarea class="form-control" id="adminRemarks" name="adminRemarks"
+                                          placeholder="Enter verification notes, pickup desk details, or rejection reason..."></textarea>
+                            </div>
+
+                            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                <button type="submit" th:if="${claim.status.name() == 'PENDING'}"
+                                        th:formaction="@{/admin/claims/{id}/review(id=${claim.id})}"
+                                        class="btn btn-warning btn-sm">Mark Under Review</button>
+
+                                <button type="submit" th:if="${claim.status.name() == 'PENDING' or claim.status.name() == 'UNDER_REVIEW'}"
+                                        th:formaction="@{/admin/claims/{id}/approve(id=${claim.id})}"
+                                        class="btn btn-success btn-sm">Approve Claim</button>
+
+                                <button type="submit" th:if="${claim.status.name() == 'PENDING' or claim.status.name() == 'UNDER_REVIEW' or claim.status.name() == 'APPROVED'}"
+                                        th:formaction="@{/admin/claims/{id}/reject(id=${claim.id})}"
+                                        class="btn btn-danger btn-sm">Reject Claim</button>
+
+                                <button type="submit" th:if="${claim.status.name() == 'APPROVED'}"
+                                        th:formaction="@{/admin/claims/{id}/complete(id=${claim.id})}"
+                                        class="btn btn-primary btn-sm">Confirm Item Returned (Mark RECOVERED)</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

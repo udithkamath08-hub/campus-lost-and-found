@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Reports')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-reports')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Report Management')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="card" style="margin-bottom: 1.25rem;">
+                <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+                    <span style="font-weight:600; font-size:0.9rem;">Filter:</span>
+                    <a th:href="@{/admin/reports}" class="btn btn-sm" th:classappend="${selectedType == null} ? 'btn-primary' : 'btn-secondary'">All</a>
+                    <a th:href="@{/admin/reports(type='LOST')}" class="btn btn-sm" th:classappend="${selectedType != null and selectedType.name() == 'LOST'} ? 'btn-primary' : 'btn-secondary'">Lost Reports</a>
+                    <a th:href="@{/admin/reports(type='FOUND')}" class="btn btn-sm" th:classappend="${selectedType != null and selectedType.name() == 'FOUND'} ? 'btn-primary' : 'btn-secondary'">Found Reports</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Title</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Reporter</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${reports}">
+                            <td style="font-weight:600;" th:text="${r.reportCode}">CODE</td>
+                            <td th:text="${r.title}">Title</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${r.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                                      th:text="${r.reportType}">TYPE</span>
+                            </td>
+                            <td th:text="${r.categoryDisplay}">Cat</td>
+                            <td th:text="${r.location}">Loc</td>
+                            <td th:text="${r.reportedByName}">Reporter</td>
+                            <td><span class="badge badge-muted" th:text="${r.status}">OPEN</span></td>
+                            <td>
+                                <div style="display:flex; gap:0.4rem;">
+                                    <a th:href="@{/items/{id}(id=${r.id})}" class="btn btn-secondary btn-sm">View</a>
+                                    <form th:if="${r.status.name() != 'REMOVED'}" th:action="@{/admin/reports/{id}/remove(id=${r.id})}" method="post">
+                                        <button type="submit" class="btn btn-danger btn-sm"
+                                                data-confirm="Remove this report from public view?">Remove</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

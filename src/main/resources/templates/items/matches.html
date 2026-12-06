@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Smart Matches')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('matches')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Smart Match Suggestions')}"></div>
+
+        <main class="content-wrapper">
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <h2 class="card-title" style="margin-bottom: 0.35rem;">Weighted Smart Matching Engine</h2>
+                <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                    Ranked opposite-type suggestions (Category 35%, Location &amp; Campus Zones 25%, Date Proximity 15%, Keywords 25%).
+                    Suggestions are advisory only; ownership is verified by campus administrators.
+                </p>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(matches)}">
+                <h3>No Smart Matches Found Yet</h3>
+                <p>When a matching opposite report scores 40% or higher against your open reports, it will appear here automatically.</p>
+                <a th:href="@{/browse}" class="btn btn-primary btn-sm">Browse All Reports</a>
+            </div>
+
+            <div class="two-col-grid" th:if="${!#lists.isEmpty(matches)}">
+                <div class="match-card" th:each="m : ${matches}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <span class="badge" th:classappend="${m.confidenceBadgeClass}" th:text="${m.confidenceLabel}">Strong Match</span>
+                        <strong style="font-size:1.1rem; color:var(--blue-primary);" th:text="${m.matchScore + '%'}">92%</strong>
+                    </div>
+                    <div class="match-score-bar">
+                        <div class="match-score-fill" th:style="'width:' + ${m.matchScore} + '%;'"></div>
+                    </div>
+
+                    <div style="font-size:0.85rem; color:var(--text-secondary);">
+                        Your report: <strong style="color:var(--text-main);" th:text="${m.sourceItem.title + ' (' + m.sourceItem.reportCode + ')'}">Source</strong>
+                    </div>
+
+                    <div style="background:var(--bg-light); padding:0.85rem; border-radius:var(--radius-sm);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.3rem;">
+                            <strong th:text="${m.matchedItem.title}">Candidate</strong>
+                            <span class="badge"
+                                  th:classappend="${m.matchedItem.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                                  th:text="${m.matchedItem.reportType}">FOUND</span>
+                        </div>
+                        <div style="font-size:0.83rem; color:var(--text-secondary);">
+                            <span th:text="${m.matchedItem.location}">Location</span> &bull;
+                            <span th:text="${m.matchedItem.reportDate}">Date</span>
+                        </div>
+                    </div>
+
+                    <ul class="factor-list" th:if="${!#lists.isEmpty(m.matchingFactors)}">
+                        <li th:each="factor : ${m.matchingFactors}" th:text="${factor}">Factor</li>
+                    </ul>
+
+                    <div style="display:flex; gap:0.5rem;">
+                        <a th:href="@{/items/{id}(id=${m.matchedItem.id})}" class="btn btn-primary btn-sm">View Matched Item</a>
+                        <a th:href="@{/items/{id}(id=${m.sourceItem.id})}" class="btn btn-secondary btn-sm">My Report</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${item.title})}"></head>
+<body>
+
+<div th:if="${currentUser != null}" class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('browse')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Item Report Details')}"></div>
+        <main class="content-wrapper" th:insert="~{this :: detailsContent}"></main>
+    </div>
+</div>
+
+<div th:if="${currentUser == null}">
+    <header th:replace="~{fragments/layout :: publicNavbar}"></header>
+    <main class="container-public" th:insert="~{this :: detailsContent}"></main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:fragment="detailsContent">
+    <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+    <div style="margin-bottom: 1rem;">
+        <a th:href="@{/browse}" class="btn btn-secondary btn-sm">&larr; Back to Browse</a>
+    </div>
+
+    <div class="two-col-grid" style="align-items:start;">
+        <section class="card">
+            <div style="border-radius:var(--radius-md); overflow:hidden; background:#EEF2F7; margin-bottom:1.25rem; max-height:360px;">
+                <img th:src="${item.imageUrl != null} ? ${item.imageUrl} : @{/images/campus-placeholder.svg}"
+                     th:alt="${item.title}" style="width:100%; max-height:360px; object-fit:cover;">
+            </div>
+
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                <span class="badge"
+                      th:classappend="${item.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                      th:text="${item.reportType}">TYPE</span>
+                <span class="badge badge-primary" th:text="${item.categoryDisplay}">Category</span>
+                <span class="badge badge-navy" th:text="${item.status}">OPEN</span>
+                <span class="badge badge-muted" th:text="${item.reportCode}">CODE</span>
+            </div>
+
+            <h2 style="margin:0 0 0.75rem; font-size:1.5rem;" th:text="${item.title}">Item Title</h2>
+            <p style="margin:0 0 1.25rem; color:var(--text-main);" th:text="${item.description}">Description</p>
+
+            <div class="meta-grid" style="padding-top:1rem; border-top:1px solid var(--border-color); font-size:0.9rem;">
+                <div>
+                    <div style="color:var(--text-secondary); font-size:0.78rem; font-weight:600;">LOCATION</div>
+                    <div th:text="${item.location}">Location</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-secondary); font-size:0.78rem; font-weight:600;">DATE REPORTED</div>
+                    <div th:text="${item.reportDate}">Date</div>
+                </div>
+                <div th:if="${item.approximateTime != null}">
+                    <div style="color:var(--text-secondary); font-size:0.78rem; font-weight:600;">APPROXIMATE TIME</div>
+                    <div th:text="${item.approximateTime}">Time</div>
+                </div>
+                <div th:if="${item.custodyDisplay != null}">
+                    <div style="color:var(--text-secondary); font-size:0.78rem; font-weight:600;">CUSTODY STATUS</div>
+                    <div th:text="${item.custodyDisplay}">Custody</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-secondary); font-size:0.78rem; font-weight:600;">REPORTED BY</div>
+                    <div th:text="${item.reportedByName}">Reporter</div>
+                </div>
+            </div>
+
+            <div th:if="${isOwnerOrAdmin and item.privateIdentifyingInfo != null}"
+                 style="margin-top:1.25rem; padding:1rem; border-radius:var(--radius-sm); background:#FFFBEB; border:1px solid #FDE68A;">
+                <div style="font-size:0.78rem; font-weight:700; color:#92400E; margin-bottom:0.25rem;">
+                    PRIVATE IDENTIFYING INFORMATION (OWNER &amp; STAFF ONLY)
+                </div>
+                <div style="font-size:0.9rem;" th:text="${item.privateIdentifyingInfo}">Private info</div>
+            </div>
+
+            <div th:if="${isOwnerOrAdmin}" style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border-color);">
+                <a th:href="@{/items/{id}/edit(id=${item.id})}" class="btn btn-secondary btn-sm"
+                   th:if="${item.status.name() != 'RECOVERED' and item.status.name() != 'REMOVED'}">Edit Report</a>
+                <form th:action="@{/items/{id}/close(id=${item.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn-danger btn-sm"
+                            data-confirm="Close or remove this report from active listings?">Close / Remove Report</button>
+                </form>
+                <a th:if="${isAdmin and item.reportType.name() == 'FOUND'}"
+                   th:href="@{/api/items/{id}/qr(id=${item.id})}"
+                   class="btn btn-primary btn-sm">Generate &amp; Download QR Tag</a>
+            </div>
+        </section>
+
+        <div style="display:flex; flex-direction:column; gap:1.25rem;">
+            <section class="card" th:if="${canClaim}">
+                <h3 class="card-title" style="margin-bottom:0.4rem;">Submit Ownership Claim</h3>
+                <p style="margin:0 0 1rem; font-size:0.86rem; color:var(--text-secondary);">
+                    Believe this found item belongs to you? Submit verifiable details for administrator review.
+                    Items are released only after staff verification.
+                </p>
+
+                <form th:action="@{/claims}" th:object="${claimRequest}" method="post" enctype="multipart/form-data" data-loading="true">
+                    <input type="hidden" th:field="*{itemId}">
+                    <div class="form-group">
+                        <label class="form-label" for="proofDescription">Ownership Description *</label>
+                        <textarea class="form-control" id="proofDescription" th:field="*{proofDescription}" minlength="10"
+                                  placeholder="Explain where and when you lost it, brand/model, and visible features (at least 10 characters)..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="privateIdentifyingDetails">Private Identifying Details</label>
+                        <textarea class="form-control" id="privateIdentifyingDetails" th:field="*{privateIdentifyingDetails}"
+                                  placeholder="Serial number, unique scratch, wallpaper, or contents inside..."></textarea>
+                        <span class="form-help">Confidential: only visible to you and campus administrators.</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="evidence">Supporting Evidence Photo (Optional)</label>
+                        <input class="form-control" type="file" id="evidence" name="evidence" accept=".jpg,.jpeg,.png,.webp"
+                               data-preview="evidencePreview" data-error="evidenceError">
+                        <span class="form-help">Receipt, previous photo, or ID proof image (JPG/PNG/WEBP, max 5 MB).</span>
+                        <span class="field-error" id="evidenceError"></span>
+                        <div class="image-preview-box" id="evidencePreview"><img src="" alt="Evidence preview"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Submit Ownership Claim</button>
+                </form>
+            </section>
+
+            <section class="card" th:if="${currentUser == null and item.reportType.name() == 'FOUND'}">
+                <h3 class="card-title" style="margin-bottom:0.4rem;">Is this your item?</h3>
+                <p style="margin:0 0 1rem; font-size:0.88rem; color:var(--text-secondary);">
+                    Sign in with your Student or Faculty account to submit an ownership claim.
+                </p>
+                <a th:href="@{/login}" class="btn btn-primary btn-sm">Sign In to Claim</a>
+            </section>
+
+            <section class="card" th:if="${isOwnerOrAdmin}">
+                <div class="card-header-row">
+                    <h3 class="card-title">Smart Match Recommendations</h3>
+                    <span class="badge badge-primary" th:text="${matches != null ? #lists.size(matches) : 0} + ' Found'">0</span>
+                </div>
+                <p style="margin:0 0 1rem; font-size:0.82rem; color:var(--text-secondary);">
+                    Advisory similarity suggestions based on category, campus zone, date proximity, and keywords.
+                </p>
+
+                <div th:if="${matches == null or #lists.isEmpty(matches)}" style="color:var(--text-secondary); font-size:0.88rem;">
+                    No matching opposite-type reports scored 40% or above yet.
+                </div>
+
+                <div th:each="m : ${matches}" class="match-card" style="margin-bottom:0.85rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <strong th:text="${m.matchedItem.title}">Matched Item</strong>
+                        <span class="badge" th:classappend="${m.confidenceBadgeClass}"
+                              th:text="${m.matchScore + '% • ' + m.confidenceLabel}">88%</span>
+                    </div>
+                    <div class="match-score-bar">
+                        <div class="match-score-fill" th:style="'width:' + ${m.matchScore} + '%;'"></div>
+                    </div>
+                    <div style="font-size:0.83rem; color:var(--text-secondary);">
+                        <span th:text="${m.matchedItem.location}">Loc</span> &bull;
+                        <span th:text="${m.matchedItem.reportDate}">Date</span>
+                    </div>
+                    <ul class="factor-list" th:if="${!#lists.isEmpty(m.matchingFactors)}">
+                        <li th:each="f : ${m.matchingFactors}" th:text="${f}">Factor</li>
+                    </ul>
+                    <a th:href="@{/items/{id}(id=${m.matchedItem.id})}" class="btn btn-secondary btn-sm">View Matched Item</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</th:block>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

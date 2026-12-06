@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('QR Verification Management')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-qr')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('QR Verification Management')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <section class="card" th:if="${generatedQrBase64 != null}" style="margin-bottom: 1.5rem; border-color: var(--blue-primary);">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title" th:text="'Generated QR Tag: ' + ${generatedQrReportCode}">Generated QR</h2>
+                        <p style="margin:0.25rem 0 0; font-size:0.85rem; color:var(--text-secondary);">
+                            Only the SHA-256 token hash is stored in MongoDB. Print or download this PNG tag for physical custody tracking.
+                        </p>
+                    </div>
+                    <a th:href="'data:image/png;base64,' + ${generatedQrBase64}"
+                       th:download="'qr-' + ${generatedQrReportCode} + '.png'"
+                       class="btn btn-primary btn-sm">Download PNG</a>
+                </div>
+
+                <div style="display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap;">
+                    <img th:src="'data:image/png;base64,' + ${generatedQrBase64}"
+                         alt="Generated QR Code"
+                         style="width:200px; height:200px; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:0.4rem; background:#FFFFFF;">
+                    <div style="font-size:0.88rem;">
+                        <p><strong>Verification URL:</strong> <a th:href="${generatedQrUrl}" th:text="${generatedQrUrl}">URL</a></p>
+                        <p><strong>Expires At:</strong> <span th:text="${generatedQrExpiresAt}">Time</span></p>
+                        <p style="color:var(--text-secondary); margin:0;">
+                            Scanning opens the staff verification view. Final item release always requires administrator ownership verification.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <div class="card">
+                <div class="card-header-row">
+                    <h2 class="card-title">Found Item QR Tags</h2>
+                    <span class="badge badge-primary" th:text="${#lists.size(foundReports)} + ' Found Items'">0</span>
+                </div>
+
+                <div class="empty-state" th:if="${#lists.isEmpty(foundReports)}">
+                    <h3>No Found Reports Available</h3>
+                    <p>QR verification codes are generated for reported FOUND items.</p>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(foundReports)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Item</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>QR Token Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${foundReports}">
+                            <td style="font-weight:600;" th:text="${item.reportCode}">FND-001</td>
+                            <td th:text="${item.title}">Item</td>
+                            <td th:text="${item.location}">Location</td>
+                            <td><span class="badge badge-muted" th:text="${item.status}">OPEN</span></td>
+                            <td>
+                                <span class="badge badge-success" th:if="${item.qrActive}">ACTIVE</span>
+                                <span class="badge badge-muted" th:if="${!item.qrActive}">INACTIVE / REVOKED</span>
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                    <form th:action="@{/admin/qr/{id}/generate(id=${item.id})}" method="post">
+                                        <button type="submit" class="btn btn-primary btn-sm">Generate QR</button>
+                                    </form>
+                                    <a th:href="@{/api/items/{id}/qr(id=${item.id})}" class="btn btn-secondary btn-sm">Download PNG</a>
+                                    <form th:if="${item.qrActive}" th:action="@{/admin/qr/{id}/revoke(id=${item.id})}" method="post">
+                                        <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

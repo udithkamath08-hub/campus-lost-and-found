@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: campus-lost-found-portal
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: APP_ADMIN_NAME
+        value: Campus Administrator
+      - key: APP_ADMIN_EMAIL
+        sync: false
+      - key: APP_ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: THYMELEAF_CACHE
+        value: "true"
+      - key: UPLOAD_DIR
+        value: /app/uploads

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Register')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: publicNavbar}"></header>
+
+<main class="auth-wrapper">
+    <div class="auth-card" style="max-width: 540px;">
+        <div class="auth-header">
+            <h1>Create Campus Account</h1>
+            <p>Register as a Student or Faculty member</p>
+        </div>
+
+        <div class="alert alert-danger" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/register}" th:object="${registerRequest}" method="post" data-loading="true">
+            <div class="form-group">
+                <label class="form-label" for="name">Full Name</label>
+                <input class="form-control" type="text" id="name" th:field="*{name}" placeholder="Alex Rivera" required>
+                <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="email">College Email Address</label>
+                <input class="form-control" type="email" id="email" th:field="*{email}" placeholder="alex.rivera@campus.edu" required>
+                <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="role">Campus Role</label>
+                    <select class="form-control" id="role" th:field="*{role}" required>
+                        <option th:each="r : ${allowedRoles}" th:value="${r}" th:text="${r}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="department">Department (Optional)</label>
+                    <input class="form-control" type="text" id="department" th:field="*{department}" placeholder="Computer Science">
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input class="form-control" type="password" id="password" th:field="*{password}" placeholder="Min. 8 characters" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="confirmPassword">Confirm Password</label>
+                    <input class="form-control" type="password" id="confirmPassword" th:field="*{confirmPassword}" placeholder="Re-enter password" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+
+        <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--text-secondary);">
+            Already registered? <a th:href="@{/login}">Sign in here</a>
+        </p>
+    </div>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Report Lost Item')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('report-lost')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Report Lost Item')}"></div>
+
+        <main class="content-wrapper">
+            <div class="container-narrow">
+                <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+                <div class="card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Report a Missing Belonging</h2>
+                            <p style="margin:0.25rem 0 0; font-size:0.86rem; color:var(--text-secondary);">
+                                Provide clear public details so finders and our smart matcher can identify your item.
+                            </p>
+                        </div>
+                        <span class="badge badge-danger">LOST REPORT</span>
+                    </div>
+
+                    <form th:action="@{/report-lost}" th:object="${itemRequest}" method="post" enctype="multipart/form-data" data-loading="true">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="title">Item Name *</label>
+                                <input class="form-control" type="text" id="title" th:field="*{title}" placeholder="e.g. Black Laptop Bag" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="category">Category *</label>
+                                <select class="form-control" id="category" th:field="*{category}" required>
+                                    <option value="">Select Category</option>
+                                    <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}"></option>
+                                </select>
+                                <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="location">Last Seen Location *</label>
+                                <input class="form-control" type="text" id="location" th:field="*{location}" placeholder="e.g. College Library 2nd Floor" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('location')}" th:errors="*{location}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="reportDate">Date Lost *</label>
+                                <input class="form-control" type="date" id="reportDate" th:field="*{reportDate}" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('reportDate')}" th:errors="*{reportDate}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="approximateTime">Approximate Time (Optional)</label>
+                                <input class="form-control" type="text" id="approximateTime" th:field="*{approximateTime}" placeholder="e.g. Around 2:30 PM">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="image">Item Photograph (Optional)</label>
+                                <input class="form-control" type="file" id="image" name="image"
+                                       accept=".jpg,.jpeg,.png,.webp" data-preview="lostImgPreview" data-error="lostImgError">
+                                <span class="form-help">JPG, JPEG, PNG, or WEBP up to 5 MB.</span>
+                                <span class="field-error" id="lostImgError"></span>
+                                <div class="image-preview-box" id="lostImgPreview"><img src="" alt="Preview"></div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="description">Public Description *</label>
+                                <textarea class="form-control" id="description" th:field="*{description}"
+                                          placeholder="Describe color, brand, size, stickers, or visible traits..." required></textarea>
+                                <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="privateIdentifyingInfo">Additional Identifying Information (Private)</label>
+                                <textarea class="form-control" id="privateIdentifyingInfo" th:field="*{privateIdentifyingInfo}"
+                                          placeholder="Serial numbers, contents inside bag, engraving, lockscreen wallpaper... (Hidden from public listings)"></textarea>
+                                <span class="form-help">Never publicly displayed. Only visible to you and campus administrators during claim verification.</span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:0.75rem; justify-content:flex-end; margin-top:0.5rem;">
+                            <a th:href="@{/dashboard}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Submit Lost Report</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

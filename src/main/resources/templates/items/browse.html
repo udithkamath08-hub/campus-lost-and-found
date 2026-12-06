@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Browse & Search Items')}"></head>
+<body>
+
+<div th:if="${currentUser != null}" class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('browse')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Browse & Search Items')}"></div>
+        <main class="content-wrapper" th:insert="~{this :: browseContent}"></main>
+    </div>
+</div>
+
+<div th:if="${currentUser == null}">
+    <header th:replace="~{fragments/layout :: publicNavbar}"></header>
+    <main class="container-public" th:insert="~{this :: browseContent}"></main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:fragment="browseContent">
+    <form th:action="@{/browse}" method="get" class="filter-bar">
+        <div class="filter-grid">
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="keyword">Keyword</label>
+                <input class="form-control" type="text" id="keyword" name="keyword" th:value="${keyword}" placeholder="Name, description, or ID...">
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="reportType">Type</label>
+                <select class="form-control" id="reportType" name="reportType">
+                    <option value="">All Types</option>
+                    <option th:each="t : ${reportTypes}" th:value="${t}" th:text="${t}" th:selected="${t == selectedType}"></option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="category">Category</label>
+                <select class="form-control" id="category" name="category">
+                    <option value="">All Categories</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.displayName}" th:selected="${c == selectedCategory}"></option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="location">Location</label>
+                <input class="form-control" type="text" id="location" name="location" th:value="${location}" placeholder="e.g. Library">
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="status">Status</label>
+                <select class="form-control" id="status" name="status">
+                    <option value="">All Statuses</option>
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == selectedStatus}"></option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="dateFrom">Date From</label>
+                <input class="form-control" type="date" id="dateFrom" name="dateFrom" th:value="${dateFrom}">
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="dateTo">Date To</label>
+                <input class="form-control" type="date" id="dateTo" name="dateTo" th:value="${dateTo}">
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label class="form-label" for="sort">Sort Order</label>
+                <select class="form-control" id="sort" name="sort">
+                    <option value="newest" th:selected="${sort == 'newest'}">Newest First</option>
+                    <option value="oldest" th:selected="${sort == 'oldest'}">Oldest First</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; gap:0.75rem; flex-wrap:wrap;">
+            <span style="font-size:0.85rem; color:var(--text-secondary);"
+                  th:text="${itemsPage.totalElements} + ' report(s) found'">0 reports</span>
+            <div style="display:flex; gap:0.5rem;">
+                <a th:href="@{/browse}" class="btn btn-secondary btn-sm">Reset Filters</a>
+                <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="empty-state" th:if="${itemsPage.empty}">
+        <h3>No matching reports found</h3>
+        <p>Try broadening your keyword, clearing date bounds, or changing the location filter.</p>
+        <a th:href="@{/browse}" class="btn btn-primary btn-sm">Show All Reports</a>
+    </div>
+
+    <div class="items-grid" th:if="${!itemsPage.empty}">
+        <article class="item-card" th:each="item : ${itemsPage.content}">
+            <div class="item-card-img-wrap">
+                <img th:src="${item.imageUrl != null} ? ${item.imageUrl} : @{/images/campus-placeholder.svg}" th:alt="${item.title}">
+                <span class="badge item-card-type-pill"
+                      th:classappend="${item.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                      th:text="${item.reportType}">LOST</span>
+            </div>
+            <div class="item-card-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                    <span class="badge badge-primary" th:text="${item.categoryDisplay}">Category</span>
+                    <span class="badge badge-muted" th:text="${item.status}">OPEN</span>
+                </div>
+                <h3 class="item-card-title" th:text="${item.title}">Item Name</h3>
+                <div class="item-card-meta">
+                    <span><strong>Location:</strong> <span th:text="${item.location}">Location</span></span>
+                    <span><strong>Date:</strong> <span th:text="${item.reportDate}">Date</span></span>
+                </div>
+                <div class="item-card-footer">
+                    <span style="font-size:0.78rem; color:var(--text-secondary);" th:text="${item.reportCode}">CODE</span>
+                    <a th:href="@{/items/{id}(id=${item.id})}" class="btn btn-primary btn-sm">View Details</a>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <nav class="pagination" th:if="${itemsPage.totalPages > 1}" aria-label="Pagination">
+        <a th:if="${itemsPage.hasPrevious()}"
+           th:href="@{/browse(keyword=${keyword}, category=${selectedCategory}, location=${location}, reportType=${selectedType}, dateFrom=${dateFrom}, dateTo=${dateTo}, status=${selectedStatus}, sort=${sort}, page=${itemsPage.number - 1})}"
+           class="btn btn-secondary btn-sm">Previous</a>
+
+        <span th:each="p : ${#numbers.sequence(0, itemsPage.totalPages - 1)}">
+            <a th:href="@{/browse(keyword=${keyword}, category=${selectedCategory}, location=${location}, reportType=${selectedType}, dateFrom=${dateFrom}, dateTo=${dateTo}, status=${selectedStatus}, sort=${sort}, page=${p})}"
+               th:text="${p + 1}"
+               class="btn btn-sm"
+               th:classappend="${p == itemsPage.number} ? 'btn-primary' : 'btn-secondary'">1</a>
+        </span>
+
+        <a th:if="${itemsPage.hasNext()}"
+           th:href="@{/browse(keyword=${keyword}, category=${selectedCategory}, location=${location}, reportType=${selectedType}, dateFrom=${dateFrom}, dateTo=${dateTo}, status=${selectedStatus}, sort=${sort}, page=${itemsPage.number + 1})}"
+           class="btn btn-secondary btn-sm">Next</a>
+    </nav>
+</th:block>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

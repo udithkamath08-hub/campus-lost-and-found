@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <rect width="400" height="260" fill="#EEF2F7"/>
+  <rect x="140" y="65" width="120" height="90" rx="12" fill="#CBD5E1"/>
+  <circle cx="172" cy="95" r="10" fill="#94A3B8"/>
+  <path d="M150 142L185 110L210 132L228 117L250 142H150Z" fill="#64748B"/>
+  <text x="200" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#64748B">No Item Photograph Provided</text>
+</svg>

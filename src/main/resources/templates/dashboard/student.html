@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student Dashboard')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Student Dashboard')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <section class="card" style="margin-bottom: 1.5rem; background: linear-gradient(120deg, #101827, #1E3A6D); color: #FFFFFF;">
+                <div class="card-header-row" style="margin-bottom: 0;">
+                    <div>
+                        <span class="badge badge-primary" style="margin-bottom: 0.5rem;">STUDENT PORTAL</span>
+                        <h2 style="margin:0; font-size:1.45rem;" th:text="'Welcome back, ' + ${user.name}">Welcome</h2>
+                        <p style="margin:0.35rem 0 0; color:#CBD5E1; font-size:0.9rem;">
+                            <span th:text="${user.email}">email</span>
+                            <span th:if="${user.department != null and !#strings.isEmpty(user.department)}"
+                                  th:text="' • ' + ${user.department}"></span>
+                        </p>
+                    </div>
+                    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+                        <a th:href="@{/report-lost}" class="btn btn-primary">+ Report Lost Item</a>
+                        <a th:href="@{/report-found}" class="btn btn-outline-light">+ Report Found Item</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">My Lost Reports</span>
+                    <span class="stat-value" th:text="${stats.totalLostReports}">0</span>
+                    <span class="stat-hint">Items reported missing</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">My Found Reports</span>
+                    <span class="stat-value" th:text="${stats.totalFoundReports}">0</span>
+                    <span class="stat-hint">Items turned in or logged</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Possible Matches</span>
+                    <span class="stat-value" style="color:var(--blue-primary);" th:text="${stats.possibleMatches}">0</span>
+                    <span class="stat-hint">Ranked smart suggestions</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Active Claims</span>
+                    <span class="stat-value" style="color:var(--warning);" th:text="${stats.pendingClaims}">0</span>
+                    <span class="stat-hint">Pending or approved claims</span>
+                </div>
+            </section>
+
+            <section class="quick-actions-grid">
+                <a th:href="@{/report-lost}" class="quick-action-tile">
+                    <span class="quick-action-title">Report Lost Item</span>
+                    <span class="quick-action-desc">Submit a missing item report</span>
+                </a>
+                <a th:href="@{/report-found}" class="quick-action-tile">
+                    <span class="quick-action-title">Report Found Item</span>
+                    <span class="quick-action-desc">Help return a found belonging</span>
+                </a>
+                <a th:href="@{/browse}" class="quick-action-tile">
+                    <span class="quick-action-title">Browse Items</span>
+                    <span class="quick-action-desc">Search campus-wide reports</span>
+                </a>
+                <a th:href="@{/my-reports}" class="quick-action-tile">
+                    <span class="quick-action-title">View My Reports</span>
+                    <span class="quick-action-desc">Edit or track your submissions</span>
+                </a>
+                <a th:href="@{/my-claims}" class="quick-action-tile">
+                    <span class="quick-action-title">View My Claims</span>
+                    <span class="quick-action-desc">Check claim verification status</span>
+                </a>
+                <a th:href="@{/notifications}" class="quick-action-tile">
+                    <span class="quick-action-title">View Notifications</span>
+                    <span class="quick-action-desc" th:text="${stats.unreadNotifications} + ' unread alert(s)'">0 unread</span>
+                </a>
+            </section>
+
+            <div class="two-col-grid">
+                <section class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title">Possible Smart Matches</h3>
+                        <a th:href="@{/matches}" class="btn btn-secondary btn-sm">See All</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(topMatches)}" style="color:var(--text-secondary); font-size:0.9rem;">
+                        No smart match suggestions yet. Report a lost or found item to activate automated matching.
+                    </div>
+                    <div th:each="m : ${topMatches}" class="match-card" style="margin-bottom:0.85rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong th:text="${m.matchedItem.title}">Matched Item</strong>
+                            <span class="badge" th:classappend="${m.confidenceBadgeClass}"
+                                  th:text="${m.matchScore + '% Match'}">85%</span>
+                        </div>
+                        <div style="font-size:0.83rem; color:var(--text-secondary);">
+                            <span th:text="${m.matchedItem.reportType}">FOUND</span> at
+                            <span th:text="${m.matchedItem.location}">Library</span> on
+                            <span th:text="${m.matchedItem.reportDate}">2026-12-06</span>
+                        </div>
+                        <a th:href="@{/items/{id}(id=${m.matchedItem.id})}" class="btn btn-primary btn-sm">View Details</a>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title">Recent Notifications</h3>
+                        <a th:href="@{/notifications}" class="btn btn-secondary btn-sm">View All</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(recentNotifications)}" style="color:var(--text-secondary); font-size:0.9rem;">
+                        You are all caught up. No notifications yet.
+                    </div>
+                    <div th:each="n : ${recentNotifications}" class="notification-item" th:classappend="${!n.read} ? 'unread'">
+                        <div>
+                            <div style="font-size:0.88rem;" th:text="${n.message}">Notification text</div>
+                            <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.2rem;" th:text="${n.notificationType}">TYPE</div>
+                        </div>
+                        <span class="badge badge-primary" th:if="${!n.read}">New</span>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card" style="margin-top: 1.5rem;">
+                <div class="card-header-row">
+                    <h3 class="card-title">Recently Reported Campus Items</h3>
+                    <a th:href="@{/browse}" class="btn btn-secondary btn-sm">Browse All</a>
+                </div>
+                <div class="items-grid" th:if="${!#lists.isEmpty(recentItems)}">
+                    <article class="item-card" th:each="item : ${recentItems}">
+                        <div class="item-card-img-wrap">
+                            <img th:src="${item.imageUrl != null} ? ${item.imageUrl} : @{/images/campus-placeholder.svg}" th:alt="${item.title}">
+                            <span class="badge item-card-type-pill"
+                                  th:classappend="${item.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                                  th:text="${item.reportType}">LOST</span>
+                        </div>
+                        <div class="item-card-body">
+                            <h4 class="item-card-title" th:text="${item.title}">Item</h4>
+                            <div class="item-card-meta">
+                                <span th:text="${item.categoryDisplay + ' • ' + item.location}">Category • Location</span>
+                                <span th:text="${item.reportDate}">Date</span>
+                            </div>
+                            <div class="item-card-footer">
+                                <span class="badge badge-muted" th:text="${item.status}">OPEN</span>
+                                <a th:href="@{/items/{id}(id=${item.id})}" class="btn btn-primary btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

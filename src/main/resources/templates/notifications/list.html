@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('notifications')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Notifications')}"></div>
+
+        <main class="content-wrapper">
+            <div class="container-narrow">
+                <div class="card-header-row">
+                    <h2 style="margin:0; font-size:1.2rem;">Activity &amp; Match Alerts</h2>
+                    <form th:action="@{/notifications/read-all}" method="post" th:if="${!#lists.isEmpty(notifications)}">
+                        <button type="submit" class="btn btn-secondary btn-sm">Mark All as Read</button>
+                    </form>
+                </div>
+
+                <div class="empty-state" th:if="${#lists.isEmpty(notifications)}">
+                    <h3>No notifications yet</h3>
+                    <p>You will receive alerts for smart matches, claim status updates, and item returns.</p>
+                </div>
+
+                <div class="card" style="padding:0; overflow:hidden;" th:if="${!#lists.isEmpty(notifications)}">
+                    <div th:each="n : ${notifications}" class="notification-item" th:classappend="${!n.read} ? 'unread'">
+                        <div>
+                            <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.25rem;">
+                                <span class="badge badge-primary" th:text="${n.notificationType}">TYPE</span>
+                                <span style="font-size:0.78rem; color:var(--text-secondary);"
+                                      th:text="${#temporals.format(n.createdAt, 'yyyy-MM-dd HH:mm')}">Time</span>
+                            </div>
+                            <div style="font-size:0.92rem;" th:text="${n.message}">Notification message</div>
+                            <div th:if="${n.relatedItemId != null}" style="margin-top:0.35rem;">
+                                <a th:href="@{/items/{id}(id=${n.relatedItemId})}" style="font-size:0.82rem; font-weight:600;">View Related Report &rarr;</a>
+                            </div>
+                        </div>
+
+                        <div style="flex-shrink:0;">
+                            <form th:if="${!n.read}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post">
+                                <button type="submit" class="btn btn-primary btn-sm">Mark Read</button>
+                            </form>
+                            <span th:if="${n.read}" class="badge badge-muted">Read</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

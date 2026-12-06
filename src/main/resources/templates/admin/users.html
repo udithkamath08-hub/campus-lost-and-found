@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Users')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-users')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('User Management')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="card">
+                <div class="card-header-row">
+                    <h2 class="card-title">Registered Campus Accounts</h2>
+                    <span class="badge badge-primary" th:text="${#lists.size(users)} + ' Users'">0</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td style="font-weight:600;" th:text="${u.name}">User</td>
+                            <td th:text="${u.email}">email</td>
+                            <td><span class="badge badge-primary" th:text="${u.role}">STUDENT</span></td>
+                            <td th:text="${u.department != null ? u.department : '-'}">Dept</td>
+                            <td>
+                                <span class="badge" th:classappend="${u.enabled} ? 'badge-success' : 'badge-danger'"
+                                      th:text="${u.enabled} ? 'ACTIVE' : 'SUSPENDED'">ACTIVE</span>
+                            </td>
+                            <td>
+                                <form th:if="${currentUser.id != u.id}" th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post">
+                                    <input type="hidden" name="enabled" th:value="${!u.enabled}">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${u.enabled} ? 'btn-danger' : 'btn-success'"
+                                            th:text="${u.enabled} ? 'Suspend' : 'Reactivate'">Toggle</button>
+                                </form>
+                                <span th:if="${currentUser.id == u.id}" style="font-size:0.8rem; color:var(--text-secondary);">Current Admin</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
