@@ -147,10 +147,11 @@ class WebPagesIntegrationTest {
                 .andExpect(content().string(containsString("SMS Notifications (ON/OFF)")));
 
         CustomUserDetails facultyDetails = new CustomUserDetails(faculty);
-        mockMvc.perform(get("/dashboard").with(user(facultyDetails)))
+        String facultyDashHtml = mockMvc.perform(get("/dashboard").with(user(facultyDetails)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("FACULTY PORTAL")))
-                .andExpect(content().string(not(containsString("campus-logo"))));
+                .andExpect(content().string(not(containsString("campus-logo"))))
+                .andReturn().getResponse().getContentAsString().replaceAll("\\s+", " ");
+        assertThat(facultyDashHtml).contains("FACULTY PORTAL");
     }
 
     @Test
