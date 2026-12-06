@@ -5,8 +5,8 @@ import com.campus.lostfound.dto.MatchResponse;
 import com.campus.lostfound.model.Item;
 import com.campus.lostfound.model.ItemStatus;
 import com.campus.lostfound.model.Match;
+import com.campus.lostfound.model.MatchConfidence;
 import com.campus.lostfound.model.MatchStatus;
-import com.campus.lostfound.model.NotificationType;
 import com.campus.lostfound.model.ReportType;
 import com.campus.lostfound.repository.ItemRepository;
 import com.campus.lostfound.repository.MatchRepository;
@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -36,13 +38,13 @@ public class MatchingService {
             "did", "my", "your", "his", "her", "its", "our", "their", "this", "that",
             "these", "those", "it", "i", "me", "we", "you", "they", "near", "around",
             "inside", "outside", "lost", "found", "item", "missing", "please", "college",
-            "campus", "someone", "left", "dropped", "picked"
+            "campus", "someone", "left", "dropped", "picked", "bmsce"
     );
 
     private static final Map<String, Set<String>> LOCATION_ZONES = Map.of(
             "LIBRARY", Set.of("library", "reading", "study", "archive", "periodical", "bookbank"),
-            "ACADEMIC", Set.of("block", "building", "hall", "lecture", "classroom", "department", "science", "engineering", "cs", "it", "math", "physics", "chemistry", "lab", "laboratory", "seminar"),
-            "DINING", Set.of("cafeteria", "canteen", "mess", "food", "dining", "cafe", "coffee", "tuck", "court"),
+            "ACADEMIC", Set.of("block", "building", "hall", "lecture", "classroom", "department", "science", "engineering", "cs", "it", "math", "physics", "chemistry", "lab", "laboratory", "seminar", "pg", "platinum", "jubilee"),
+            "DINING", Set.of("cafeteria", "canteen", "mess", "food", "dining", "cafe", "coffee", "tuck", "court", "vidyarthi"),
             "HOSTEL", Set.of("hostel", "dorm", "dormitory", "residence", "quarter", "warden", "common"),
             "SPORTS", Set.of("gym", "ground", "field", "stadium", "court", "sports", "pool", "track", "complex"),
             "ADMIN", Set.of("admin", "administration", "office", "registrar", "dean", "principal", "reception", "security", "desk"),
@@ -55,37 +57,52 @@ public class MatchingService {
     private final ItemRepository itemRepository;
     private final MatchRepository matchRepository;
     private final NotificationService notificationService;
+    private final EmailNotificationService emailNotificationService;
+    private final SmsNotificationService smsNotificationService;
 
+    private final int nameWeight;
     private final int categoryWeight;
+    private final int descriptionWeight;
     private final int locationWeight;
     private final int dateWeight;
-    private final int descriptionWeight;
     private final int minScore;
+    private final int highConfidenceThreshold;
     private final int dateWindowDays;
+    private final boolean asyncNotifications;
 
     public MatchingService(
             ItemRepository itemRepository,
             MatchRepository matchRepository,
             NotificationService notificationService,
-            @Value("${app.matching.weight.category:35}") int categoryWeight,
-            @Value("${app.matching.weight.location:25}") int locationWeight,
+            EmailNotificationService emailNotificationService,
+            SmsNotificationService smsNotificationService,
+            @Value("${app.matching.weight.name:30}") int nameWeight,
+            @Value("${app.matching.weight.category:20}") int categoryWeight,
+            @Value("${app.matching.weight.description:20}") int descriptionWeight,
+            @Value("${app.matching.weight.location:15}") int locationWeight,
             @Value("${app.matching.weight.date:15}") int dateWeight,
-            @Value("${app.matching.weight.description:25}") int descriptionWeight,
-            @Value("${app.matching.min-score:40}") int minScore,
-            @Value("${app.matching.date-window-days:14}") int dateWindowDays) {
+            @Value("${app.matching.min-score:50}") int minScore,
+            @Value("${app.matching.high-confidence-score:75}") int highConfidenceThreshold,
+            @Value("${app.matching.date-window-days:14}") int dateWindowDays,
+            @Value("${app.notifications.async:false}") boolean asyncNotifications) {
         this.itemRepository = itemRepository;
         this.matchRepository = matchRepository;
         this.notificationService = notificationService;
+        this.emailNotificationService = emailNotificationService;
+        this.smsNotificationService = smsNotificationService;
+        this.nameWeight = nameWeight;
         this.categoryWeight = categoryWeight;
+        this.descriptionWeight = descriptionWeight;
         this.locationWeight = locationWeight;
         this.dateWeight = dateWeight;
-        this.descriptionWeight = descriptionWeight;
         this.minScore = minScore;
+        this.highConfidenceThreshold = highConfidenceThreshold;
         this.dateWindowDays = dateWindowDays;
+        this.asyncNotifications = asyncNotifications;
     }
 
     /**
-     * Generates and persists match recommendations for a newly created or updated item.
+     * Generates and persists match recommendations bidirectionally when a report is created or updated.
      */
     public List<MatchResponse> generateAndSaveMatchesForItem(Item sourceItem) {
         if (sourceItem == null || !ACTIVE_MATCHABLE_STATUSES.contains(sourceItem.getStatus())) {
@@ -120,10 +137,6 @@ public class MatchingService {
         return results;
     }
 
-    /**
-     * Computes ranked match suggestions for an item dynamically without requiring pre-saved records,
-     * while returning persisted status if available.
-     */
     public List<MatchResponse> getMatchesForItem(Item sourceItem) {
         if (sourceItem == null || !ACTIVE_MATCHABLE_STATUSES.contains(sourceItem.getStatus())) {
             return List.of();
@@ -164,9 +177,6 @@ public class MatchingService {
         return results;
     }
 
-    /**
-     * Collects all active match suggestions across a user's open/claimed reports.
-     */
     public List<MatchResponse> getMatchesForUser(String userId) {
         List<Item> userItems = itemRepository.findByReportedByOrderByCreatedAtDesc(userId)
                 .stream()
@@ -179,6 +189,31 @@ public class MatchingService {
         }
         allMatches.sort(Comparator.comparingInt(MatchResponse::getMatchScore).reversed());
         return allMatches;
+    }
+
+    public List<MatchResponse> getAllMatchesForAdmin(MatchConfidence confidenceFilter) {
+        List<Match> matches = confidenceFilter != null
+                ? matchRepository.findByConfidenceOrderByMatchScoreDescCreatedAtDesc(confidenceFilter)
+                : matchRepository.findAllByOrderByMatchScoreDescCreatedAtDesc();
+
+        Set<String> itemIds = new HashSet<>();
+        matches.forEach(m -> {
+            itemIds.add(m.getLostItemId());
+            itemIds.add(m.getFoundItemId());
+        });
+        Map<String, Item> itemsById = itemRepository.findAllById(itemIds).stream()
+                .collect(Collectors.toMap(Item::getId, Function.identity()));
+
+        List<MatchResponse> responses = new ArrayList<>();
+        for (Match m : matches) {
+            Item lost = itemsById.get(m.getLostItemId());
+            Item found = itemsById.get(m.getFoundItemId());
+            if (lost == null || found == null) {
+                continue;
+            }
+            responses.add(toResponse(m, lost, found));
+        }
+        return responses;
     }
 
     public boolean isEligiblePair(Item a, Item b) {
@@ -199,45 +234,69 @@ public class MatchingService {
         int totalScore = 0;
         List<String> factors = new ArrayList<>();
 
-        // 1. Category Similarity (default 35)
+        // 1. Item Name & Keywords Similarity (30%)
+        totalScore += computeTextSimilarityScore(
+                first.getTitle(), second.getTitle(), nameWeight, "Item name/keywords", factors);
+
+        // 2. Category Similarity (20%)
         if (first.getCategory() != null && first.getCategory() == second.getCategory()) {
             totalScore += categoryWeight;
             factors.add("Exact category match (" + first.getCategory().getDisplayName() + ")");
         }
 
-        // 2. Location Similarity (default 25)
-        int locScore = computeLocationScore(first.getLocation(), second.getLocation(), factors);
-        totalScore += locScore;
+        // 3. Description Similarity (20%)
+        totalScore += computeTextSimilarityScore(
+                first.getDescription(), second.getDescription(), descriptionWeight, "Description keywords", factors);
 
-        // 3. Date Proximity (default 15)
-        int dateScore = computeDateScore(first.getReportDate(), second.getReportDate(), factors);
-        totalScore += dateScore;
+        // 4. Location Similarity (15%)
+        totalScore += computeLocationScore(first.getLocation(), second.getLocation(), factors);
 
-        // 4. Description and Keyword Similarity (default 25)
-        int descScore = computeKeywordScore(first, second, factors);
-        totalScore += descScore;
+        // 5. Date Proximity (15%)
+        totalScore += computeDateScore(first.getReportDate(), second.getReportDate(), factors);
 
         int boundedScore = Math.max(0, Math.min(100, totalScore));
         return new ScoreResult(boundedScore, factors);
+    }
+
+    private int computeTextSimilarityScore(String raw1, String raw2, int weight, String label, List<String> factors) {
+        Set<String> tokens1 = tokenizeWithoutStopWords(safeStr(raw1));
+        Set<String> tokens2 = tokenizeWithoutStopWords(safeStr(raw2));
+        if (tokens1.isEmpty() || tokens2.isEmpty()) {
+            return 0;
+        }
+        Set<String> shared = intersection(tokens1, tokens2);
+        if (shared.isEmpty()) {
+            return 0;
+        }
+        Set<String> union = new HashSet<>(tokens1);
+        union.addAll(tokens2);
+
+        double jaccard = (double) shared.size() / union.size();
+        double dice = (2.0 * shared.size()) / (tokens1.size() + tokens2.size());
+        double combined = (0.35 * jaccard) + (0.65 * dice);
+
+        int score = (int) Math.round(weight * Math.min(1.0, combined));
+        if (score > 0) {
+            List<String> sortedKeywords = shared.stream().sorted().limit(6).toList();
+            factors.add(label + ": " + String.join(", ", sortedKeywords));
+        }
+        return score;
     }
 
     private int computeLocationScore(String loc1, String loc2, List<String> factors) {
         if (loc1 == null || loc1.isBlank() || loc2 == null || loc2.isBlank()) {
             return 0;
         }
-
-        String norm1 = normalizeLocationText(loc1);
-        String norm2 = normalizeLocationText(loc2);
+        String norm1 = normalizeText(loc1);
+        String norm2 = normalizeText(loc2);
 
         if (norm1.equals(norm2)) {
             factors.add("Exact location match (" + loc1 + ")");
             return locationWeight;
         }
-
         if (norm1.contains(norm2) || norm2.contains(norm1)) {
-            int score = (int) Math.round(locationWeight * 0.85);
             factors.add("Partial location match (" + loc1 + " / " + loc2 + ")");
-            return score;
+            return (int) Math.round(locationWeight * 0.85);
         }
 
         Set<String> tokens1 = tokenize(norm1);
@@ -254,11 +313,9 @@ public class MatchingService {
         Set<String> zones2 = detectZones(tokens2);
         Set<String> sharedZones = intersection(zones1, zones2);
         if (!sharedZones.isEmpty()) {
-            int score = (int) Math.round(locationWeight * 0.65);
             factors.add("Same campus zone (" + String.join(", ", sharedZones) + ")");
-            return score;
+            return (int) Math.round(locationWeight * 0.65);
         }
-
         return 0;
     }
 
@@ -290,38 +347,7 @@ public class MatchingService {
         return 0;
     }
 
-    private int computeKeywordScore(Item first, Item second, List<String> factors) {
-        String text1 = safeStr(first.getTitle()) + " " + safeStr(first.getDescription());
-        String text2 = safeStr(second.getTitle()) + " " + safeStr(second.getDescription());
-
-        Set<String> tokens1 = tokenizeWithoutStopWords(text1);
-        Set<String> tokens2 = tokenizeWithoutStopWords(text2);
-
-        if (tokens1.isEmpty() || tokens2.isEmpty()) {
-            return 0;
-        }
-
-        Set<String> shared = intersection(tokens1, tokens2);
-        if (shared.isEmpty()) {
-            return 0;
-        }
-
-        Set<String> union = new HashSet<>(tokens1);
-        union.addAll(tokens2);
-
-        double jaccard = (double) shared.size() / union.size();
-        double dice = (2.0 * shared.size()) / (tokens1.size() + tokens2.size());
-        double combined = (0.4 * jaccard) + (0.6 * dice);
-
-        int score = (int) Math.round(descriptionWeight * Math.min(1.0, combined));
-        if (score > 0) {
-            List<String> sortedKeywords = shared.stream().sorted().limit(6).toList();
-            factors.add("Matching keywords: " + String.join(", ", sortedKeywords));
-        }
-        return score;
-    }
-
-    private Match upsertMatch(Item lostItem, Item foundItem, ScoreResult scoreResult, boolean sendNotifications) {
+    private Match upsertMatch(Item lostItem, Item foundItem, ScoreResult scoreResult, boolean triggerNotifications) {
         Match existing = matchRepository.findByLostItemIdAndFoundItemId(lostItem.getId(), foundItem.getId())
                 .orElse(null);
         boolean isNew = existing == null;
@@ -340,26 +366,29 @@ public class MatchingService {
                     .orElse(match);
         }
 
-        if (isNew && sendNotifications) {
-            String confidence = MatchResponse.resolveConfidenceLabel(scoreResult.score());
-            if (!lostItem.getReportedBy().equals(foundItem.getReportedBy())) {
-                notificationService.notifyUser(
-                        lostItem.getReportedBy(),
-                        confidence + " (" + scoreResult.score() + "%) found for your lost item \""
-                                + lostItem.getTitle() + "\": Found \"" + foundItem.getTitle() + "\" at " + foundItem.getLocation() + ".",
-                        NotificationType.MATCH_FOUND,
-                        foundItem.getId()
-                );
-                notificationService.notifyUser(
-                        foundItem.getReportedBy(),
-                        confidence + " (" + scoreResult.score() + "%) found for your found report \""
-                                + foundItem.getTitle() + "\": Lost \"" + lostItem.getTitle() + "\".",
-                        NotificationType.MATCH_FOUND,
-                        lostItem.getId()
-                );
+        // Only HIGH-confidence matches (>= 75) trigger student notifications (Email + SMS + In-App)
+        if (isNew && triggerNotifications
+                && saved.getMatchScore() >= highConfidenceThreshold
+                && !lostItem.getReportedBy().equals(foundItem.getReportedBy())) {
+            final Match finalSaved = saved;
+            Runnable dispatchTask = () -> dispatchHighConfidenceNotifications(finalSaved, lostItem, foundItem);
+            if (asyncNotifications) {
+                CompletableFuture.runAsync(dispatchTask);
+            } else {
+                dispatchTask.run();
             }
         }
         return saved;
+    }
+
+    private void dispatchHighConfidenceNotifications(Match saved, Item lostItem, Item foundItem) {
+        var emailRecord = emailNotificationService.sendHighConfidenceMatchEmail(saved, lostItem, foundItem);
+        var smsRecord = smsNotificationService.sendHighConfidenceMatchSms(saved, lostItem, foundItem);
+        notificationService.notifyHighConfidenceMatch(
+                saved, lostItem, foundItem,
+                emailRecord != null,
+                smsRecord != null
+        );
     }
 
     private MatchResponse toResponse(Match match, Item sourceItem, Item candidateItem) {
@@ -384,10 +413,6 @@ public class MatchingService {
                 .replaceAll("[^a-z0-9\\s]", " ")
                 .replaceAll("\\s+", " ")
                 .trim();
-    }
-
-    private String normalizeLocationText(String input) {
-        return normalizeText(input);
     }
 
     private Set<String> tokenize(String normalizedText) {

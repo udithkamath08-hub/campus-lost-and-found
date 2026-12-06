@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verify Email OTP')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: publicNavbar}"></header>
+
+<main class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div style="font-weight:800; font-size:0.9rem; letter-spacing:0.08em; color:var(--blue-primary); margin-bottom:0.35rem;">BMSCE FINDIT</div>
+            <h1>Verify Institutional Email</h1>
+            <p>Enter the 6-digit OTP sent to your @bmsce.ac.in email</p>
+        </div>
+
+        <div class="alert alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+        <div class="alert alert-danger" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
+        <div class="alert alert-warning" th:if="${!emailConfigured}">
+            Email provider credentials are not configured on this server. Contact an administrator if you did not receive your OTP.
+        </div>
+
+        <form th:action="@{/verify-email}" method="post" data-loading="true">
+            <div class="form-group">
+                <label class="form-label" for="email">BMSCE Email Address</label>
+                <input class="form-control" type="email" id="email" name="email" th:value="${email}" placeholder="yourname@bmsce.ac.in" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="otp">6-Digit Verification OTP</label>
+                <input class="form-control" type="text" id="otp" name="otp" maxlength="6" pattern="\d{6}" placeholder="123456" required>
+                <span class="form-help">OTP expires in 10 minutes. Maximum 5 attempts.</span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Verify Email OTP</button>
+        </form>
+
+        <form th:action="@{/resend-otp}" method="post" style="margin-top:0.85rem;">
+            <input type="hidden" name="email" th:value="${email}">
+            <button type="submit" class="btn btn-secondary btn-block btn-sm">Resend Verification OTP</button>
+        </form>
+
+        <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--text-secondary);">
+            <a th:href="@{/login}">Back to Sign In</a>
+        </p>
+    </div>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

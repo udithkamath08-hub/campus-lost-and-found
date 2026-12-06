@@ -1,5 +1,6 @@
 package com.campus.lostfound.dto;
 
+import com.campus.lostfound.model.MatchConfidence;
 import com.campus.lostfound.model.MatchStatus;
 
 import java.time.Instant;
@@ -12,6 +13,7 @@ public class MatchResponse {
     private String lostItemId;
     private String foundItemId;
     private int matchScore;
+    private MatchConfidence confidence;
     private String confidenceLabel;
     private String confidenceBadgeClass;
     private List<String> matchingFactors = new ArrayList<>();
@@ -21,19 +23,13 @@ public class MatchResponse {
     private Instant createdAt;
 
     public static String resolveConfidenceLabel(int score) {
-        if (score >= 80) {
-            return "Strong Possible Match";
-        } else if (score >= 60) {
-            return "Moderate Possible Match";
-        } else {
-            return "Weak Possible Match";
-        }
+        return MatchConfidence.fromScore(score).getDisplayName();
     }
 
     public static String resolveConfidenceBadgeClass(int score) {
-        if (score >= 80) {
+        if (score >= 75) {
             return "badge-success";
-        } else if (score >= 60) {
+        } else if (score >= 50) {
             return "badge-warning";
         } else {
             return "badge-muted";
@@ -70,8 +66,17 @@ public class MatchResponse {
 
     public void setMatchScore(int matchScore) {
         this.matchScore = matchScore;
+        this.confidence = MatchConfidence.fromScore(matchScore);
         this.confidenceLabel = resolveConfidenceLabel(matchScore);
         this.confidenceBadgeClass = resolveConfidenceBadgeClass(matchScore);
+    }
+
+    public MatchConfidence getConfidence() {
+        return confidence;
+    }
+
+    public void setConfidence(MatchConfidence confidence) {
+        this.confidence = confidence;
     }
 
     public String getConfidenceLabel() {

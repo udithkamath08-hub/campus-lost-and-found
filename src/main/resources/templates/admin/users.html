@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Manage Users')}"></head>
+<head th:replace="~{fragments/layout :: head('Users & Verification Approvals')}"></head>
 <body>
 
 <div class="app-shell">
@@ -8,14 +8,113 @@
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
     <div class="main-area">
-        <div th:replace="~{fragments/layout :: topbar('User Management')}"></div>
+        <div th:replace="~{fragments/layout :: topbar('BMSCE User Verification &amp; Management')}"></div>
 
         <main class="content-wrapper">
             <div th:replace="~{fragments/layout :: flashMessages}"></div>
 
+            <section class="card" style="margin-bottom: 1.5rem;" th:if="${!#lists.isEmpty(pendingUsers)}">
+                <div class="card-header-row">
+                    <h2 class="card-title">Pending Manual Verification Queue</h2>
+                    <span class="badge badge-warning" th:text="${#lists.size(pendingUsers)} + ' Pending'">0</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>USN / Employee ID</th>
+                            <th>Department &amp; Year</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${pendingUsers}">
+                            <td style="font-weight:600;" th:text="${u.name}">Name</td>
+                            <td th:text="${u.email}">Email</td>
+                            <td><span class="badge badge-primary" th:text="${u.role}">STUDENT</span></td>
+                            <td th:text="${u.usn != null ? u.usn : u.employeeId}">ID</td>
+                            <td th:text="${(u.department != null ? u.department : '-') + (u.academicYear != null ? ' • ' + u.academicYear : '')}">Dept</td>
+                            <td>
+                                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                    <form th:action="@{/admin/users/{id}/approve(id=${u.id})}" method="post">
+                                        <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                                    </form>
+                                    <form th:action="@{/admin/users/{id}/reject(id=${u.id})}" method="post">
+                                        <input type="hidden" name="remarks" value="Institutional ID could not be verified.">
+                                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="two-col-grid" style="margin-bottom: 1.5rem;">
+                <section class="card">
+                    <h3 class="card-title" style="margin-bottom:0.85rem;">Create Campus Security / Admin Account</h3>
+                    <form th:action="@{/admin/users/create-staff}" th:object="${staffForm}" method="post">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Full Name</label>
+                                <input class="form-control" type="text" th:field="*{name}" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Institutional Email</label>
+                                <input class="form-control" type="email" th:field="*{email}" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Role</label>
+                                <select class="form-control" th:field="*{role}">
+                                    <option value="CAMPUS_SECURITY">CAMPUS_SECURITY</option>
+                                    <option value="ADMIN">ADMIN</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Password</label>
+                                <input class="form-control" type="password" th:field="*{password}" minlength="8" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Create Staff Account</button>
+                    </form>
+                </section>
+
+                <section class="card">
+                    <h3 class="card-title" style="margin-bottom:0.85rem;">Add Authorized BMSCE Directory Record</h3>
+                    <form th:action="@{/admin/directory/add}" method="post">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Role</label>
+                                <select class="form-control" name="role">
+                                    <option value="STUDENT">STUDENT</option>
+                                    <option value="FACULTY">FACULTY</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">USN / Employee ID</label>
+                                <input class="form-control" type="text" name="institutionalId" placeholder="1BM22CS001" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">BMSCE Email</label>
+                                <input class="form-control" type="email" name="email" placeholder="student@bmsce.ac.in" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Full Name</label>
+                                <input class="form-control" type="text" name="fullName" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-sm">Add to Directory</button>
+                    </form>
+                </section>
+            </div>
+
             <div class="card">
                 <div class="card-header-row">
-                    <h2 class="card-title">Registered Campus Accounts</h2>
+                    <h2 class="card-title">All Registered Accounts</h2>
                     <span class="badge badge-primary" th:text="${#lists.size(users)} + ' Users'">0</span>
                 </div>
 
@@ -26,7 +125,8 @@
                             <th>Name</th>
                             <th>Email</th>
                             <th>Role</th>
-                            <th>Department</th>
+                            <th>USN / Emp ID</th>
+                            <th>Verification</th>
                             <th>Status</th>
                             <th>Action</th>
                         </tr>
@@ -36,7 +136,12 @@
                             <td style="font-weight:600;" th:text="${u.name}">User</td>
                             <td th:text="${u.email}">email</td>
                             <td><span class="badge badge-primary" th:text="${u.role}">STUDENT</span></td>
-                            <td th:text="${u.department != null ? u.department : '-'}">Dept</td>
+                            <td th:text="${u.usn != null ? u.usn : (u.employeeId != null ? u.employeeId : '-')}">ID</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${u.approvalStatus.name() == 'APPROVED'} ? 'badge-success' : (${u.approvalStatus.name() == 'REJECTED'} ? 'badge-danger' : 'badge-warning')"
+                                      th:text="${u.approvalStatus.displayName}">Approved</span>
+                            </td>
                             <td>
                                 <span class="badge" th:classappend="${u.enabled} ? 'badge-success' : 'badge-danger'"
                                       th:text="${u.enabled} ? 'ACTIVE' : 'SUSPENDED'">ACTIVE</span>

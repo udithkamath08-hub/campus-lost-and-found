@@ -29,9 +29,23 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
       UPLOAD_DIR: /app/uploads
       THYMELEAF_CACHE: "true"
-      APP_ADMIN_NAME: ${APP_ADMIN_NAME:-Campus Administrator}
-      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-admin@campus.edu}
+      APP_ADMIN_NAME: ${APP_ADMIN_NAME:-BMSCE FINDIT Administrator}
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-admin@bmsce.ac.in}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-ChangeMe_StrongAdminPass!2026}
+      BMSCE_ALLOWED_DOMAINS: ${BMSCE_ALLOWED_DOMAINS:-bmsce.ac.in}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-brevo}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-noreply@bmsce.ac.in}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-BMSCE FINDIT}
+      SMS_ENABLED: ${SMS_ENABLED:-false}
+      SMS_PROVIDER: ${SMS_PROVIDER:-msg91}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_SENDER_ID: ${SMS_SENDER_ID:-BMSFND}
+      SMS_DLT_TEMPLATE_ID: ${SMS_DLT_TEMPLATE_ID:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
     volumes:
       - uploads_data:/app/uploads
 

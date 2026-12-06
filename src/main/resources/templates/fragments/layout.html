@@ -1,52 +1,47 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
 <head th:fragment="head(pageTitle)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
-    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
-    <title th:text="${pageTitle} + ' | Campus Lost &amp; Found Portal'">Campus Lost &amp; Found Portal</title>
-    <link rel="icon" type="image/jpeg" th:href="@{/images/campus-logo.jpg}">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}" />
+    <title th:text="${pageTitle} + ' | BMSCE FINDIT'">BMSCE FINDIT</title>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
+
 <body>
 
-<header th:fragment="publicNavbar" class="public-navbar">
-    <div class="navbar-inner">
-        <a th:href="@{/}" class="brand-mark">
-            <span class="brand-logo-wrap">
-                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Portal Logo" class="brand-logo">
-            </span>
-            <span>Campus Lost &amp; Found</span>
-        </a>
-        <nav class="nav-links">
-            <a th:href="@{/browse}">Browse Items</a>
-            <a th:href="@{/report-lost}" sec:authorize="isAuthenticated()">Report Lost</a>
-            <a th:href="@{/report-found}" sec:authorize="isAuthenticated()">Report Found</a>
-            <a th:href="@{/dashboard}" sec:authorize="isAuthenticated()">Dashboard</a>
-            <a th:href="@{/login}" sec:authorize="isAnonymous()">Sign In</a>
-            <a th:href="@{/register}" sec:authorize="isAnonymous()" class="btn btn-primary btn-sm">Register</a>
-        </nav>
-    </div>
-</header>
+    <header th:fragment="publicNavbar" class="public-navbar">
+        <div class="navbar-inner">
+            <a th:href="@{/}" class="brand-mark">
+                <span>BMSCE FINDIT</span>
+            </a>
+            <nav class="nav-links">
+                <a th:href="@{/browse}">Browse Items</a>
+                <a th:href="@{/report-lost}" sec:authorize="isAuthenticated()">Report Lost</a>
+                <a th:href="@{/report-found}" sec:authorize="isAuthenticated()">Report Found</a>
+                <a th:href="@{/dashboard}" sec:authorize="isAuthenticated()">Dashboard</a>
+                <a th:href="@{/login}" sec:authorize="isAnonymous()">Sign In</a>
+                <a th:href="@{/register}" sec:authorize="isAnonymous()" class="btn btn-primary btn-sm">Register</a>
+            </nav>
+        </div>
+    </header>
 
 <aside th:fragment="sidebar(activePage)" id="portalSidebar" class="sidebar">
     <div class="sidebar-header">
         <a th:href="@{/}" class="brand-mark">
-            <span class="brand-logo-wrap">
-                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Portal Logo" class="brand-logo">
-            </span>
-            <span>Campus Lost &amp; Found</span>
+            <span>BMSCE FINDIT</span>
         </a>
-        <div class="sidebar-subtitle">Find. Return. Reconnect.</div>
+        <div class="sidebar-subtitle">Lost something? Find it. Return it.</div>
     </div>
 
     <nav class="sidebar-nav">
         <div class="nav-section-label">Workspace</div>
-        <a th:href="@{/dashboard}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? 'active'" th:if="${!isAdmin}">
+        <a th:href="@{/dashboard}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? 'active'" th:if="${!isStaff}">
             <span class="sidebar-link-left">Dashboard</span>
         </a>
-        <a th:href="@{/admin/dashboard}" class="sidebar-link" th:classappend="${activePage == 'admin-dashboard'} ? 'active'" th:if="${isAdmin}">
+        <a th:href="@{/admin/dashboard}" class="sidebar-link" th:classappend="${activePage == 'admin-dashboard'} ? 'active'" th:if="${isStaff}">
             <span class="sidebar-link-left">Admin Dashboard</span>
         </a>
         <a th:href="@{/browse}" class="sidebar-link" th:classappend="${activePage == 'browse'} ? 'active'">
@@ -59,32 +54,40 @@
             <span class="sidebar-link-left">Report Found Item</span>
         </a>
 
-        <div class="nav-section-label">Personal</div>
-        <a th:href="@{/matches}" class="sidebar-link" th:classappend="${activePage == 'matches'} ? 'active'">
-            <span class="sidebar-link-left">Smart Matches</span>
-        </a>
-        <a th:href="@{/my-reports}" class="sidebar-link" th:classappend="${activePage == 'my-reports'} ? 'active'">
-            <span class="sidebar-link-left">My Reports</span>
-        </a>
-        <a th:href="@{/my-claims}" class="sidebar-link" th:classappend="${activePage == 'my-claims'} ? 'active'">
-            <span class="sidebar-link-left">My Claims</span>
-        </a>
-        <a th:href="@{/notifications}" class="sidebar-link" th:classappend="${activePage == 'notifications'} ? 'active'">
-            <span class="sidebar-link-left">Notifications</span>
-            <span class="count-pill" th:if="${unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span>
-        </a>
-        <a th:href="@{/profile}" class="sidebar-link" th:classappend="${activePage == 'profile'} ? 'active'">
-            <span class="sidebar-link-left">My Profile</span>
-        </a>
+            <div class="nav-section-label">Personal</div>
+            <a th:href="@{/matches}" class="sidebar-link" th:classappend="${activePage == 'matches'} ? 'active'">
+                <span class="sidebar-link-left">Smart Matches</span>
+            </a>
+            <a th:href="@{/my-reports}" class="sidebar-link" th:classappend="${activePage == 'my-reports'} ? 'active'">
+                <span class="sidebar-link-left">My Reports</span>
+            </a>
+            <a th:href="@{/my-claims}" class="sidebar-link" th:classappend="${activePage == 'my-claims'} ? 'active'">
+                <span class="sidebar-link-left">My Claims</span>
+            </a>
+            <a th:href="@{/notifications}" class="sidebar-link"
+                th:classappend="${activePage == 'notifications'} ? 'active'">
+                <span class="sidebar-link-left">Notifications</span>
+                <span class="count-pill" th:if="${unreadNotificationCount > 0}"
+                    th:text="${unreadNotificationCount}">0</span>
+            </a>
+            <a th:href="@{/profile}" class="sidebar-link" th:classappend="${activePage == 'profile'} ? 'active'">
+                <span class="sidebar-link-left">My Profile</span>
+            </a>
 
-        <div class="nav-section-label" th:if="${isAdmin}">Administration</div>
-        <a th:href="@{/admin/claims}" class="sidebar-link" th:classappend="${activePage == 'admin-claims'} ? 'active'" th:if="${isAdmin}">
+        <div class="nav-section-label" th:if="${isStaff}">Administration</div>
+        <a th:href="@{/admin/claims}" class="sidebar-link" th:classappend="${activePage == 'admin-claims'} ? 'active'" th:if="${isStaff}">
             <span class="sidebar-link-left">Claim Review Queue</span>
         </a>
-        <a th:href="@{/admin/reports}" class="sidebar-link" th:classappend="${activePage == 'admin-reports'} ? 'active'" th:if="${isAdmin}">
+        <a th:href="@{/admin/matches}" class="sidebar-link" th:classappend="${activePage == 'admin-matches'} ? 'active'" th:if="${isStaff}">
+            <span class="sidebar-link-left">Match Suggestions</span>
+        </a>
+        <a th:href="@{/admin/emails}" class="sidebar-link" th:classappend="${activePage == 'admin-emails'} ? 'active'" th:if="${isStaff}">
+            <span class="sidebar-link-left">Email &amp; SMS Logs</span>
+        </a>
+        <a th:href="@{/admin/reports}" class="sidebar-link" th:classappend="${activePage == 'admin-reports'} ? 'active'" th:if="${isStaff}">
             <span class="sidebar-link-left">Manage Reports</span>
         </a>
-        <a th:href="@{/admin/qr}" class="sidebar-link" th:classappend="${activePage == 'admin-qr'} ? 'active'" th:if="${isAdmin}">
+        <a th:href="@{/admin/qr}" class="sidebar-link" th:classappend="${activePage == 'admin-qr'} ? 'active'" th:if="${isStaff}">
             <span class="sidebar-link-left">QR Verification</span>
         </a>
         <a th:href="@{/admin/users}" class="sidebar-link" th:classappend="${activePage == 'admin-users'} ? 'active'" th:if="${isAdmin}">
@@ -92,42 +95,44 @@
         </a>
     </nav>
 
-    <div class="sidebar-footer" th:if="${currentUser != null}">
-        <div class="user-chip">
-            <div class="user-avatar" th:text="${#strings.substring(currentUser.name, 0, 1).toUpperCase()}">U</div>
-            <div class="user-meta">
-                <div class="user-name" th:text="${currentUser.name}">User Name</div>
-                <div class="user-role" th:text="${currentUser.role}">STUDENT</div>
+        <div class="sidebar-footer" th:if="${currentUser != null}">
+            <div class="user-chip">
+                <div class="user-avatar" th:text="${#strings.substring(currentUser.name, 0, 1).toUpperCase()}">U</div>
+                <div class="user-meta">
+                    <div class="user-name" th:text="${currentUser.name}">User Name</div>
+                    <div class="user-role" th:text="${currentUser.role}">STUDENT</div>
+                </div>
             </div>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-light btn-sm btn-block">Sign Out</button>
+            </form>
         </div>
-        <form th:action="@{/logout}" method="post">
-            <button type="submit" class="btn btn-outline-light btn-sm btn-block">Sign Out</button>
-        </form>
-    </div>
-</aside>
+    </aside>
 
-<div th:fragment="topbar(title)" class="topbar">
-    <div class="topbar-left">
-        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu">&#9776;</button>
-        <h1 class="page-title-bar" th:text="${title}">Dashboard</h1>
+    <div th:fragment="topbar(title)" class="topbar">
+        <div class="topbar-left">
+            <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu">&#9776;</button>
+            <h1 class="page-title-bar" th:text="${title}">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+            <a th:href="@{/notifications}" class="btn btn-secondary btn-sm" th:if="${currentUser != null}">
+                Notifications
+                <span class="count-pill" th:if="${unreadNotificationCount > 0}"
+                    th:text="${unreadNotificationCount}">0</span>
+            </a>
+            <a th:href="@{/report-lost}" class="btn btn-primary btn-sm">+ Report Lost</a>
+        </div>
     </div>
-    <div class="topbar-actions">
-        <a th:href="@{/notifications}" class="btn btn-secondary btn-sm" th:if="${currentUser != null}">
-            Notifications
-            <span class="count-pill" th:if="${unreadNotificationCount > 0}" th:text="${unreadNotificationCount}">0</span>
-        </a>
-        <a th:href="@{/report-lost}" class="btn btn-primary btn-sm">+ Report Lost</a>
+
+    <div th:fragment="flashMessages">
+        <div class="alert alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+        <div class="alert alert-danger" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
     </div>
-</div>
 
-<div th:fragment="flashMessages">
-    <div class="alert alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
-    <div class="alert alert-danger" th:if="${errorMessage != null}" th:text="${errorMessage}"></div>
-</div>
-
-<footer th:fragment="footer" class="site-footer">
-    <span>Campus Lost &amp; Found Portal &mdash; Lost something? Find it. Found something? Return it.</span>
-</footer>
+    <footer th:fragment="footer" class="site-footer">
+        <span>BMSCE FINDIT &mdash; Exclusive Lost &amp; Found Portal for Verified BMSCE Students &amp; Faculty.</span>
+    </footer>
 
 </body>
+
 </html>

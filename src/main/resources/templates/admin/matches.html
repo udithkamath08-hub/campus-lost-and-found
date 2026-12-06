@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Match Suggestions')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-matches')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Potential Match Suggestions')}"></div>
+
+        <main class="content-wrapper">
+            <div class="card" style="margin-bottom: 1.25rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                    <div>
+                        <h2 class="card-title">Automated Lost–Found Match Review</h2>
+                        <p style="margin:0.25rem 0 0; font-size:0.86rem; color:var(--text-secondary);">
+                            High-confidence matches (75–100%) auto-notify the lost reporter. Medium-confidence matches (50–74%) are listed here for staff review.
+                        </p>
+                    </div>
+                    <div style="display:flex; gap:0.5rem;">
+                        <a th:href="@{/admin/matches}" class="btn btn-sm" th:classappend="${selectedConfidence == null} ? 'btn-primary' : 'btn-secondary'">All</a>
+                        <a th:href="@{/admin/matches(confidence='HIGH')}" class="btn btn-sm" th:classappend="${selectedConfidence != null and selectedConfidence.name() == 'HIGH'} ? 'btn-primary' : 'btn-secondary'">High (75–100)</a>
+                        <a th:href="@{/admin/matches(confidence='MEDIUM')}" class="btn btn-sm" th:classappend="${selectedConfidence != null and selectedConfidence.name() == 'MEDIUM'} ? 'btn-primary' : 'btn-secondary'">Medium (50–74)</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(matches)}">
+                <h3>No matches recorded for this filter</h3>
+                <p>Matches appear automatically when new lost or found reports are submitted.</p>
+            </div>
+
+            <div class="two-col-grid" th:if="${!#lists.isEmpty(matches)}">
+                <div class="match-card" th:each="m : ${matches}">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="badge" th:classappend="${m.confidenceBadgeClass}" th:text="${m.confidenceLabel}">Confidence</span>
+                        <strong style="color:var(--blue-primary);" th:text="${m.matchScore + '%'}">85%</strong>
+                    </div>
+                    <div class="match-score-bar">
+                        <div class="match-score-fill" th:style="'width:' + ${m.matchScore} + '%;'"></div>
+                    </div>
+                    <div style="font-size:0.88rem;">
+                        <div><strong>Lost Item:</strong> <a th:href="@{/items/{id}(id=${m.sourceItem.id})}" th:text="${m.sourceItem.title + ' (' + m.sourceItem.reportCode + ')'}">Lost</a></div>
+                        <div><strong>Found Item:</strong> <a th:href="@{/items/{id}(id=${m.matchedItem.id})}" th:text="${m.matchedItem.title + ' (' + m.matchedItem.reportCode + ')'}">Found</a></div>
+                        <div style="color:var(--text-secondary); font-size:0.82rem; margin-top:0.2rem;">
+                            Found at <span th:text="${m.matchedItem.location}">Loc</span> on <span th:text="${m.matchedItem.reportDate}">Date</span>
+                        </div>
+                    </div>
+                    <ul class="factor-list" th:if="${!#lists.isEmpty(m.matchingFactors)}">
+                        <li th:each="f : ${m.matchingFactors}" th:text="${f}">Factor</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

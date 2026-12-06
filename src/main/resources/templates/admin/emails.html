@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Email & SMS Delivery Logs')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('admin-emails')}"></aside>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: topbar('Email, SMS &amp; Audit Logs')}"></div>
+
+        <main class="content-wrapper">
+            <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="alert" th:classappend="${emailConfigured} ? 'alert-success' : 'alert-warning'">
+                <span><strong>Email Status:</strong> <span th:text="${emailConfigStatus}">Status</span></span>
+            </div>
+            <div class="alert" th:classappend="${smsConfigured} ? 'alert-success' : 'alert-warning'">
+                <span><strong>SMS Status:</strong> <span th:text="${smsConfigStatus}">Status</span></span>
+            </div>
+
+            <section class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header-row">
+                    <h2 class="card-title">Email Notification Delivery Logs</h2>
+                    <span class="badge badge-primary" th:text="${#lists.size(emailLogs)} + ' Record(s)'">0</span>
+                </div>
+                <div th:if="${#lists.isEmpty(emailLogs)}" style="color:var(--text-secondary); font-size:0.9rem;">No email match notifications logged yet.</div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(emailLogs)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Recipient</th>
+                            <th>Lost Item</th>
+                            <th>Provider</th>
+                            <th>Attempts</th>
+                            <th>Status</th>
+                            <th>Error / Message ID</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="e : ${emailLogs}">
+                            <td th:text="${e.recipientEmail}">student@bmsce.ac.in</td>
+                            <td th:text="${e.lostItemTitle}">Item</td>
+                            <td th:text="${e.provider}">BREVO</td>
+                            <td th:text="${e.attemptCount}">1</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${e.status.name() == 'SENT'} ? 'badge-success' : (${e.status.name() == 'FAILED'} ? 'badge-danger' : 'badge-warning')"
+                                      th:text="${e.status}">PENDING</span>
+                            </td>
+                            <td style="max-width:260px; font-size:0.8rem; color:var(--text-secondary);"
+                                th:text="${e.errorMessage != null ? e.errorMessage : e.providerMessageId}">Info</td>
+                            <td>
+                                <form th:if="${e.status.name() != 'SENT'}" th:action="@{/admin/emails/{id}/retry(id=${e.id})}" method="post">
+                                    <button type="submit" class="btn btn-primary btn-sm">Retry</button>
+                                </form>
+                                <span th:if="${e.status.name() == 'SENT'}" class="badge badge-muted">Delivered</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header-row">
+                    <h2 class="card-title">SMS Notification Delivery Logs</h2>
+                    <span class="badge badge-primary" th:text="${#lists.size(smsLogs)} + ' Record(s)'">0</span>
+                </div>
+                <div th:if="${#lists.isEmpty(smsLogs)}" style="color:var(--text-secondary); font-size:0.9rem;">No SMS match notifications logged yet.</div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(smsLogs)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Mobile</th>
+                            <th>Lost Item</th>
+                            <th>Provider</th>
+                            <th>Attempts</th>
+                            <th>Status</th>
+                            <th>Error / ID</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${smsLogs}">
+                            <td th:text="${s.recipientMobile}">+91...</td>
+                            <td th:text="${s.lostItemTitle}">Item</td>
+                            <td th:text="${s.provider}">MSG91</td>
+                            <td th:text="${s.attemptCount}">1</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${s.status.name() == 'SENT'} ? 'badge-success' : (${s.status.name() == 'FAILED'} ? 'badge-danger' : 'badge-warning')"
+                                      th:text="${s.status}">PENDING</span>
+                            </td>
+                            <td style="max-width:260px; font-size:0.8rem; color:var(--text-secondary);"
+                                th:text="${s.errorMessage != null ? s.errorMessage : s.providerMessageId}">Info</td>
+                            <td>
+                                <form th:if="${s.status.name() != 'SENT'}" th:action="@{/admin/sms/{id}/retry(id=${s.id})}" method="post">
+                                    <button type="submit" class="btn btn-primary btn-sm">Retry</button>
+                                </form>
+                                <span th:if="${s.status.name() == 'SENT'}" class="badge badge-muted">Delivered</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header-row">
+                    <h2 class="card-title">Verification &amp; Claim Audit Logs</h2>
+                    <span class="badge badge-danger" th:text="${#lists.size(failedVerifications)} + ' Failure Event(s)'">0</span>
+                </div>
+                <div th:if="${#lists.isEmpty(auditLogs)}" style="color:var(--text-secondary); font-size:0.9rem;">No audit logs yet.</div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(auditLogs)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Event</th>
+                            <th>Actor</th>
+                            <th>Details</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${auditLogs}">
+                            <td style="white-space:nowrap;" th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm')}">Time</td>
+                            <td>
+                                <span class="badge" th:classappend="${a.failureEvent} ? 'badge-danger' : 'badge-primary'" th:text="${a.eventType}">EVENT</span>
+                            </td>
+                            <td th:text="${a.actorEmail != null ? a.actorEmail : a.actorUserId}">Actor</td>
+                            <td th:text="${a.details}">Details</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

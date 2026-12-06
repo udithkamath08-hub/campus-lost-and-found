@@ -21,3 +21,17 @@ services:
         value: "true"
       - key: UPLOAD_DIR
         value: /app/uploads
+      - key: BMSCE_ALLOWED_DOMAINS
+        value: bmsce.ac.in
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: SMS_PROVIDER
+        value: msg91
+      - key: SMS_API_KEY
+        sync: false
+      - key: SMS_DLT_TEMPLATE_ID
+        sync: false

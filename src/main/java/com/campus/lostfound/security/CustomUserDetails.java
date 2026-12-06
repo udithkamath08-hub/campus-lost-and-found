@@ -1,5 +1,6 @@
 package com.campus.lostfound.security;
 
+import com.campus.lostfound.model.AccountApprovalStatus;
 import com.campus.lostfound.model.Role;
 import com.campus.lostfound.model.User;
 import org.springframework.security.core.GrantedAuthority;
@@ -16,7 +17,9 @@ public class CustomUserDetails implements UserDetails {
     private final String email;
     private final String password;
     private final Role role;
-    private final boolean enabled;
+    private final boolean accountActive;
+    private final boolean emailVerified;
+    private final AccountApprovalStatus approvalStatus;
 
     public CustomUserDetails(User user) {
         this.id = user.getId();
@@ -24,7 +27,11 @@ public class CustomUserDetails implements UserDetails {
         this.email = user.getEmail();
         this.password = user.getPassword();
         this.role = user.getRole();
-        this.enabled = user.isEnabled();
+        this.accountActive = user.isEnabled();
+        this.emailVerified = user.isEmailVerified();
+        this.approvalStatus = user.getApprovalStatus() != null
+                ? user.getApprovalStatus()
+                : AccountApprovalStatus.APPROVED;
     }
 
     public String getId() {
@@ -41,6 +48,18 @@ public class CustomUserDetails implements UserDetails {
 
     public Role getRole() {
         return role;
+    }
+
+    public boolean isAccountActive() {
+        return accountActive;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public AccountApprovalStatus getApprovalStatus() {
+        return approvalStatus;
     }
 
     @Override
@@ -75,6 +94,8 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return enabled;
+        return accountActive
+                && emailVerified
+                && approvalStatus == AccountApprovalStatus.APPROVED;
     }
 }

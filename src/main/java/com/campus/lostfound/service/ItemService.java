@@ -174,7 +174,9 @@ public class ItemService {
         if (currentUser == null) {
             return false;
         }
-        return currentUser.getRole() == Role.ADMIN || item.getReportedBy().equals(currentUser.getId());
+        return currentUser.getRole() == Role.ADMIN
+                || currentUser.getRole() == Role.CAMPUS_SECURITY
+                || item.getReportedBy().equals(currentUser.getId());
     }
 
     public Page<ItemResponse> searchItems(

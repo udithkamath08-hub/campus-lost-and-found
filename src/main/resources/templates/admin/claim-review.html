@@ -78,6 +78,13 @@
                         <h3 class="card-title" style="margin-bottom:0.85rem;">Verification Decision</h3>
 
                         <form th:action="@{/admin/claims/{id}/review(id=${claim.id})}" method="post" style="display:flex; flex-direction:column; gap:0.85rem;">
+                            <div class="form-group" style="margin:0;" th:if="${claim.status.name() == 'APPROVED'}">
+                                <label class="form-label" for="handoverOtp">Claimant One-Time Handover OTP *</label>
+                                <input class="form-control" type="text" id="handoverOtp" name="handoverOtp" maxlength="6"
+                                       placeholder="Enter 6-digit handover OTP presented by claimant">
+                                <span class="form-help">Generated upon claim approval; required to confirm physical handover.</span>
+                            </div>
+
                             <div class="form-group" style="margin:0;">
                                 <label class="form-label" for="adminRemarks">Administrator Remarks / Rejection Reason</label>
                                 <textarea class="form-control" id="adminRemarks" name="adminRemarks"
@@ -91,15 +98,15 @@
 
                                 <button type="submit" th:if="${claim.status.name() == 'PENDING' or claim.status.name() == 'UNDER_REVIEW'}"
                                         th:formaction="@{/admin/claims/{id}/approve(id=${claim.id})}"
-                                        class="btn btn-success btn-sm">Approve Claim</button>
+                                        class="btn btn-success btn-sm">Approve Claim &amp; Generate Handover OTP</button>
 
                                 <button type="submit" th:if="${claim.status.name() == 'PENDING' or claim.status.name() == 'UNDER_REVIEW' or claim.status.name() == 'APPROVED'}"
                                         th:formaction="@{/admin/claims/{id}/reject(id=${claim.id})}"
                                         class="btn btn-danger btn-sm">Reject Claim</button>
 
                                 <button type="submit" th:if="${claim.status.name() == 'APPROVED'}"
-                                        th:formaction="@{/admin/claims/{id}/complete(id=${claim.id})}"
-                                        class="btn btn-primary btn-sm">Confirm Item Returned (Mark RECOVERED)</button>
+                                        th:formaction="@{/admin/claims/{id}/verify-handover(id=${claim.id})}"
+                                        class="btn btn-primary btn-sm">Verify Handover OTP &amp; Mark RECOVERED</button>
                             </div>
                         </form>
                     </section>

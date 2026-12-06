@@ -56,4 +56,14 @@ public class CurrentUserAdvice {
         Object principal = authentication.getPrincipal();
         return principal instanceof CustomUserDetails details && details.getRole() == Role.ADMIN;
     }
+
+    @ModelAttribute("isStaff")
+    public boolean isStaff(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        Object principal = authentication.getPrincipal();
+        return principal instanceof CustomUserDetails details
+                && (details.getRole() == Role.ADMIN || details.getRole() == Role.CAMPUS_SECURITY);
+    }
 }

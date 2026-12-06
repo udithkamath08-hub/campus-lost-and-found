@@ -1,8 +1,8 @@
-# Campus Lost & Found Portal
+# BMSCE FINDIT
 
 **Tagline:** *Lost something? Find it. Found something? Return it.*
 
-A full-stack, production-quality university Lost & Found web application built with **Java 21**, **Spring Boot 3.5.3**, **Spring Security**, **Spring Data MongoDB**, **Thymeleaf**, and **ZXing QR Code Generation**.
+A full-stack, production-quality **BMSCE FINDIT** Lost & Found web application exclusively for verified BMSCE students, faculty, and campus staff, built with **Java 21**, **Spring Boot 3.5.3**, **Spring Security**, **Spring Data MongoDB**, **Thymeleaf**, **Brevo/Resend Email**, **MSG91/Twilio SMS**, and **ZXing QR Code Generation**.
 
 ---
 
@@ -29,7 +29,7 @@ A full-stack, production-quality university Lost & Found web application built w
 ---
 
 ## 1. Project Introduction
-The **Campus Lost & Found Portal** is a centralized digital recovery platform designed for college campuses. Students, faculty members, and campus security administrators can report missing or discovered belongings, search campus-wide listings, receive ranked match recommendations, submit verifiable ownership claims, and manage physical item handoffs via cryptographic QR tags.
+**BMSCE FINDIT** is an exclusive institutional Lost & Found recovery platform for verified BMSCE students, faculty members, and campus security administrators. Access is restricted to institutional credentials (`@bmsce.ac.in`, USN / Employee ID, Email OTP, and authorized directory / admin verification), featuring bidirectional weighted matching, automatic transactional Email & SMS alerts, cryptographic QR item tags, and one-time Handover OTP verification.
 
 ## 2. Problem Statement
 On large university campuses, misplaced items such as laptops, ID cards, bags, keys, and textbooks are often reported across disconnected notice boards, messaging groups, or department desks. Owners struggle to know where to look, finders have no structured way to verify ownership safely, and security offices lack digital tracking and analytics.
@@ -220,23 +220,23 @@ flowchart LR
 
 ---
 
-## 11. Smart Item Matching Algorithm
-The engine compares `LOST` reports strictly against `FOUND` reports (and vice versa), excluding same-type pairs, self-matches, and closed/recovered/removed items.
+## 11. Smart Item Matching Algorithm & Notifications
+The bidirectional engine compares new `LOST` reports against active `FOUND` reports (and vice versa), excluding same-type pairs, self-matches, and closed/recovered/removed items.
 
 | Factor | Default Weight | Scoring Rules |
 |---|---|---|
-| **Category Similarity** | `35` | Exact category match awards full 35 points. |
-| **Location & Campus Zones** | `25` | Exact location (25 pts), partial/substring overlap (85%), shared location tokens (65–100%), or shared campus zone such as Library, Academic, Dining, Hostel, Sports, Admin, Auditorium, Transit (65%). |
-| **Date Proximity** | `15` | Same day (15 pts), 1–2 days (80%), 3–5 days (60%), 6–10 days (35%), 11–14 days (15%), >14 days (0 pts). |
-| **Description & Keywords** | `25` | Lowercase normalization, punctuation removal, stop-word removal, simple plural stemming, and a blended Jaccard/Dice token overlap score on `title + description`. |
+| **Item Name & Keywords** | `30` | Normalized Jaccard/Dice token similarity across item title & keywords. |
+| **Category** | `20` | Exact category match awards full 20 points. |
+| **Description Similarity** | `20` | Normalized stop-word-filtered Jaccard/Dice similarity on description text. |
+| **Location & Campus Zones** | `15` | Exact, partial, token, or campus zone overlap (Library, Academic, Dining, Hostel, Sports, Admin, Auditorium, Transit). |
+| **Date Proximity** | `15` | Same day (15 pts), scaled proximity within 14 days. |
 
 **Confidence Thresholds:**
-- **80–100:** Strong Possible Match
-- **60–79:** Moderate Possible Match
-- **40–59:** Weak Possible Match
-- **Below 40:** Not displayed
+- **75–100 (HIGH):** Automatically notifies the lost-item reporter via In-App (`My Notifications`), Email (Brevo/Resend), and transactional SMS (MSG91/Twilio, when mobile OTP verified + SMS consent granted & ON).
+- **50–74 (MEDIUM):** Stored for administrator review in `/admin/matches` (does not auto-email/SMS students).
+- **Below 50 (LOW):** Ignored.
 
-All weights are configurable via `application.properties` or environment variables (`MATCH_WEIGHT_*`). Matching is strictly advisory and never auto-approves ownership.
+Upon claim approval by Admin or Campus Security, a one-time **6-digit Handover OTP** is issued to the claimant and must be verified at physical pickup before marking the item `RECOVERED`.
 
 ---
 

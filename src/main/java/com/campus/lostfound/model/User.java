@@ -39,6 +39,33 @@ public class User {
 
     private String phone;
 
+    @Indexed(unique = true, sparse = true)
+    private String usn;
+
+    private String academicYear;
+
+    @Indexed(unique = true, sparse = true)
+    private String employeeId;
+
+    private boolean emailVerified = false;
+
+    private boolean directoryVerified = false;
+
+    @NotNull
+    private AccountApprovalStatus approvalStatus = AccountApprovalStatus.APPROVED;
+
+    private String approvalRemarks;
+
+    private boolean mobileVerified = false;
+
+    private boolean smsConsentGiven = false;
+
+    private Instant smsConsentAt;
+
+    private boolean emailNotificationsEnabled = true;
+
+    private boolean smsNotificationsEnabled = false;
+
     @CreatedDate
     private Instant createdAt;
 
@@ -54,6 +81,9 @@ public class User {
         this.password = password;
         this.role = role;
         this.enabled = true;
+        this.emailVerified = true;
+        this.approvalStatus = AccountApprovalStatus.APPROVED;
+        this.emailNotificationsEnabled = true;
     }
 
     public String getId() {
@@ -118,6 +148,102 @@ public class User {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getUsn() {
+        return usn;
+    }
+
+    public void setUsn(String usn) {
+        this.usn = usn;
+    }
+
+    public String getAcademicYear() {
+        return academicYear;
+    }
+
+    public void setAcademicYear(String academicYear) {
+        this.academicYear = academicYear;
+    }
+
+    public String getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(String employeeId) {
+        this.employeeId = employeeId;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public boolean isDirectoryVerified() {
+        return directoryVerified;
+    }
+
+    public void setDirectoryVerified(boolean directoryVerified) {
+        this.directoryVerified = directoryVerified;
+    }
+
+    public AccountApprovalStatus getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(AccountApprovalStatus approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public String getApprovalRemarks() {
+        return approvalRemarks;
+    }
+
+    public void setApprovalRemarks(String approvalRemarks) {
+        this.approvalRemarks = approvalRemarks;
+    }
+
+    public boolean isMobileVerified() {
+        return mobileVerified;
+    }
+
+    public void setMobileVerified(boolean mobileVerified) {
+        this.mobileVerified = mobileVerified;
+    }
+
+    public boolean isSmsConsentGiven() {
+        return smsConsentGiven;
+    }
+
+    public void setSmsConsentGiven(boolean smsConsentGiven) {
+        this.smsConsentGiven = smsConsentGiven;
+    }
+
+    public Instant getSmsConsentAt() {
+        return smsConsentAt;
+    }
+
+    public void setSmsConsentAt(Instant smsConsentAt) {
+        this.smsConsentAt = smsConsentAt;
+    }
+
+    public boolean isEmailNotificationsEnabled() {
+        return emailNotificationsEnabled;
+    }
+
+    public void setEmailNotificationsEnabled(boolean emailNotificationsEnabled) {
+        this.emailNotificationsEnabled = emailNotificationsEnabled;
+    }
+
+    public boolean isSmsNotificationsEnabled() {
+        return smsNotificationsEnabled;
+    }
+
+    public void setSmsNotificationsEnabled(boolean smsNotificationsEnabled) {
+        this.smsNotificationsEnabled = smsNotificationsEnabled;
     }
 
     public Instant getCreatedAt() {

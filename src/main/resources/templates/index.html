@@ -1,118 +1,137 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
 <head th:replace="~{fragments/layout :: head('Home')}"></head>
+
 <body>
 
-<header th:replace="~{fragments/layout :: publicNavbar}"></header>
+    <header th:replace="~{fragments/layout :: publicNavbar}"></header>
 
-<section class="hero-section">
-    <div class="hero-grid">
-        <div>
-            <span class="hero-pill">Official Campus Recovery Platform</span>
-            <h1 class="hero-title">Lost something? Find it.<br>Found something? Return it.</h1>
-            <p class="hero-subtitle">
-                A centralized digital Lost &amp; Found portal connecting students, faculty, and campus security.
-                Report missing belongings, receive smart match recommendations, verify ownership securely, and recover items faster.
-            </p>
-            <div class="hero-cta">
-                <a th:href="@{/report-lost}" class="btn btn-gold" sec:authorize="isAuthenticated()">Report Lost Item</a>
-                <a th:href="@{/report-found}" class="btn btn-outline-light" sec:authorize="isAuthenticated()">Report Found Item</a>
-                <a th:href="@{/register}" class="btn btn-gold" sec:authorize="isAnonymous()">Get Started</a>
-                <a th:href="@{/browse}" class="btn btn-outline-light">Browse Reported Items</a>
+    <section class="hero-section">
+        <div class="hero-grid">
+            <div>
+                <span class="hero-pill">Official Campus Recovery Platform</span>
+                <h1 class="hero-title">Lost something? Find it.<br>Found something? Return it.</h1>
+                <p class="hero-subtitle">
+                    A centralized digital Lost &amp; Found portal connecting students, faculty, and campus security.
+                    Report missing belongings, receive smart match recommendations, verify ownership securely, and
+                    recover items faster.
+                </p>
+                <div class="hero-cta">
+                    <a th:href="@{/report-lost}" class="btn btn-gold" sec:authorize="isAuthenticated()">Report Lost
+                        Item</a>
+                    <a th:href="@{/report-found}" class="btn btn-outline-light" sec:authorize="isAuthenticated()">Report
+                        Found Item</a>
+                    <a th:href="@{/register}" class="btn btn-gold" sec:authorize="isAnonymous()">Get Started</a>
+                    <a th:href="@{/browse}" class="btn btn-outline-light">Browse Reported Items</a>
+                </div>
             </div>
-        </div>
 
         <div class="hero-stats-panel">
-            <div class="brand-logo-wrap-hero">
-                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Crest" class="brand-logo">
+            <div style="text-align:center; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid rgba(255,255,255,0.14);">
+                <div style="font-size:1.1rem; font-weight:700; letter-spacing:0.06em; color:#FFFFFF;">BMSCE FINDIT</div>
+                <div style="font-size:0.8rem; color:#CBD5E1; margin-top:0.2rem;">Verified BMSCE Students &amp; Faculty Only</div>
             </div>
             <div class="hero-stats-grid">
                 <div class="hero-stat-box">
                     <div class="hero-stat-num" th:text="${stats.totalLostReports}">0</div>
                     <div class="hero-stat-label">Lost Reports Logged</div>
                 </div>
-                <div class="hero-stat-box">
-                    <div class="hero-stat-num" th:text="${stats.totalFoundReports}">0</div>
-                    <div class="hero-stat-label">Found Items Reported</div>
-                </div>
-                <div class="hero-stat-box">
-                    <div class="hero-stat-num" th:text="${stats.recoveredItems}">0</div>
-                    <div class="hero-stat-label">Items Recovered</div>
-                </div>
-                <div class="hero-stat-box">
-                    <div class="hero-stat-num" style="color:var(--gold-accent);" th:text="${stats.recoveryPercentage + '%'}">0%</div>
-                    <div class="hero-stat-label">Campus Recovery Rate</div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<main class="container-public">
-    <div class="stats-grid" style="margin-bottom: 2rem;">
-        <div class="card">
-            <h3 class="card-title" style="margin-bottom: 0.4rem;">1. Report in Seconds</h3>
-            <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
-                Log lost or found belongings with campus location zones, category tags, and photos while keeping private serial details hidden.
-            </p>
-        </div>
-        <div class="card">
-            <h3 class="card-title" style="margin-bottom: 0.4rem;">2. Smart Match Suggestions</h3>
-            <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
-                Weighted matching scores category, campus zones, date proximity, and keywords to surface likely matches automatically.
-            </p>
-        </div>
-        <div class="card">
-            <h3 class="card-title" style="margin-bottom: 0.4rem;">3. Admin &amp; QR Verification</h3>
-            <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
-                Claims require ownership evidence reviewed by campus staff, backed by cryptographic QR item tags for secure handoff.
-            </p>
-        </div>
-    </div>
-
-    <div class="card-header-row">
-        <div>
-            <h2 style="margin:0; font-size:1.35rem;">Recently Reported Campus Items</h2>
-            <p style="margin:0.2rem 0 0; font-size:0.88rem; color:var(--text-secondary);">Latest public reports across campus buildings</p>
-        </div>
-        <a th:href="@{/browse}" class="btn btn-secondary btn-sm">View All Reports</a>
-    </div>
-
-    <div class="empty-state" th:if="${#lists.isEmpty(recentItems)}">
-        <h3>No reports published yet</h3>
-        <p>Be the first to report a lost or found item on campus.</p>
-        <a th:href="@{/register}" class="btn btn-primary btn-sm" sec:authorize="isAnonymous()">Create Account</a>
-        <a th:href="@{/report-lost}" class="btn btn-primary btn-sm" sec:authorize="isAuthenticated()">Report Item</a>
-    </div>
-
-    <div class="items-grid" th:if="${!#lists.isEmpty(recentItems)}">
-        <article class="item-card" th:each="item : ${recentItems}">
-            <div class="item-card-img-wrap">
-                <img th:src="${item.imageUrl != null} ? ${item.imageUrl} : @{/images/campus-placeholder.svg}"
-                     th:alt="${item.title}">
-                <span class="badge item-card-type-pill"
-                      th:classappend="${item.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
-                      th:text="${item.reportType}">LOST</span>
-            </div>
-            <div class="item-card-body">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-                    <span class="badge badge-primary" th:text="${item.categoryDisplay}">Category</span>
-                    <span class="badge badge-muted" th:text="${item.status}">OPEN</span>
-                </div>
-                <h3 class="item-card-title" th:text="${item.title}">Item Name</h3>
-                <div class="item-card-meta">
-                    <span><strong>Location:</strong> <span th:text="${item.location}">Library</span></span>
-                    <span><strong>Date:</strong> <span th:text="${item.reportDate}">2026-12-06</span></span>
-                </div>
-                <div class="item-card-footer">
-                    <span style="font-size:0.78rem; color:var(--text-secondary);" th:text="${item.reportCode}">LST-000</span>
-                    <a th:href="@{/items/{id}(id=${item.id})}" class="btn btn-primary btn-sm">View Details</a>
+                <div class="hero-stats-grid">
+                    <div class="hero-stat-box">
+                        <div class="hero-stat-num" th:text="${stats.totalLostReports}">0</div>
+                        <div class="hero-stat-label">Lost Reports Logged</div>
+                    </div>
+                    <div class="hero-stat-box">
+                        <div class="hero-stat-num" th:text="${stats.totalFoundReports}">0</div>
+                        <div class="hero-stat-label">Found Items Reported</div>
+                    </div>
+                    <div class="hero-stat-box">
+                        <div class="hero-stat-num" th:text="${stats.recoveredItems}">0</div>
+                        <div class="hero-stat-label">Items Recovered</div>
+                    </div>
+                    <div class="hero-stat-box">
+                        <div class="hero-stat-num" style="color:var(--gold-accent);"
+                            th:text="${stats.recoveryPercentage + '%'}">0%</div>
+                        <div class="hero-stat-label">Campus Recovery Rate</div>
+                    </div>
                 </div>
             </div>
-        </article>
-    </div>
-</main>
+        </div>
+    </section>
 
-<footer th:replace="~{fragments/layout :: footer}"></footer>
+    <main class="container-public">
+        <div class="stats-grid" style="margin-bottom: 2rem;">
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom: 0.4rem;">1. Report in Seconds</h3>
+                <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
+                    Log lost or found belongings with campus location zones, category tags, and photos while keeping
+                    private serial details hidden.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom: 0.4rem;">2. Smart Match Suggestions</h3>
+                <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
+                    Weighted matching scores category, campus zones, date proximity, and keywords to surface likely
+                    matches automatically.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom: 0.4rem;">3. Admin &amp; QR Verification</h3>
+                <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
+                    Claims require ownership evidence reviewed by campus staff, backed by cryptographic QR item tags for
+                    secure handoff.
+                </p>
+            </div>
+        </div>
+
+        <div class="card-header-row">
+            <div>
+                <h2 style="margin:0; font-size:1.35rem;">Recently Reported Campus Items</h2>
+                <p style="margin:0.2rem 0 0; font-size:0.88rem; color:var(--text-secondary);">Latest public reports
+                    across campus buildings</p>
+            </div>
+            <a th:href="@{/browse}" class="btn btn-secondary btn-sm">View All Reports</a>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(recentItems)}">
+            <h3>No reports published yet</h3>
+            <p>Be the first to report a lost or found item on campus.</p>
+            <a th:href="@{/register}" class="btn btn-primary btn-sm" sec:authorize="isAnonymous()">Create Account</a>
+            <a th:href="@{/report-lost}" class="btn btn-primary btn-sm" sec:authorize="isAuthenticated()">Report
+                Item</a>
+        </div>
+
+        <div class="items-grid" th:if="${!#lists.isEmpty(recentItems)}">
+            <article class="item-card" th:each="item : ${recentItems}">
+                <div class="item-card-img-wrap">
+                    <img th:src="${item.imageUrl != null} ? ${item.imageUrl} : @{/images/campus-placeholder.svg}"
+                        th:alt="${item.title}">
+                    <span class="badge item-card-type-pill"
+                        th:classappend="${item.reportType.name() == 'LOST'} ? 'badge-danger' : 'badge-success'"
+                        th:text="${item.reportType}">LOST</span>
+                </div>
+                <div class="item-card-body">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <span class="badge badge-primary" th:text="${item.categoryDisplay}">Category</span>
+                        <span class="badge badge-muted" th:text="${item.status}">OPEN</span>
+                    </div>
+                    <h3 class="item-card-title" th:text="${item.title}">Item Name</h3>
+                    <div class="item-card-meta">
+                        <span><strong>Location:</strong> <span th:text="${item.location}">Library</span></span>
+                        <span><strong>Date:</strong> <span th:text="${item.reportDate}">2026-12-06</span></span>
+                    </div>
+                    <div class="item-card-footer">
+                        <span style="font-size:0.78rem; color:var(--text-secondary);"
+                            th:text="${item.reportCode}">LST-000</span>
+                        <a th:href="@{/items/{id}(id=${item.id})}" class="btn btn-primary btn-sm">View Details</a>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
+
 </html>

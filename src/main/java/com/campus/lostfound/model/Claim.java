@@ -47,6 +47,18 @@ public class Claim {
 
     private String reviewedBy;
 
+    private String handoverOtpHash;
+
+    private Instant handoverOtpExpiresAt;
+
+    private int handoverOtpAttempts = 0;
+
+    private boolean handoverVerified = false;
+
+    private String handoverVerifiedBy;
+
+    private Instant handoverVerifiedAt;
+
     @CreatedDate
     private Instant createdAt;
 
@@ -134,6 +146,54 @@ public class Claim {
 
     public void setReviewedBy(String reviewedBy) {
         this.reviewedBy = reviewedBy;
+    }
+
+    public String getHandoverOtpHash() {
+        return handoverOtpHash;
+    }
+
+    public void setHandoverOtpHash(String handoverOtpHash) {
+        this.handoverOtpHash = handoverOtpHash;
+    }
+
+    public Instant getHandoverOtpExpiresAt() {
+        return handoverOtpExpiresAt;
+    }
+
+    public void setHandoverOtpExpiresAt(Instant handoverOtpExpiresAt) {
+        this.handoverOtpExpiresAt = handoverOtpExpiresAt;
+    }
+
+    public int getHandoverOtpAttempts() {
+        return handoverOtpAttempts;
+    }
+
+    public void setHandoverOtpAttempts(int handoverOtpAttempts) {
+        this.handoverOtpAttempts = handoverOtpAttempts;
+    }
+
+    public boolean isHandoverVerified() {
+        return handoverVerified;
+    }
+
+    public void setHandoverVerified(boolean handoverVerified) {
+        this.handoverVerified = handoverVerified;
+    }
+
+    public String getHandoverVerifiedBy() {
+        return handoverVerifiedBy;
+    }
+
+    public void setHandoverVerifiedBy(String handoverVerifiedBy) {
+        this.handoverVerifiedBy = handoverVerifiedBy;
+    }
+
+    public Instant getHandoverVerifiedAt() {
+        return handoverVerifiedAt;
+    }
+
+    public void setHandoverVerifiedAt(Instant handoverVerifiedAt) {
+        this.handoverVerifiedAt = handoverVerifiedAt;
     }
 
     public Instant getCreatedAt() {

@@ -14,4 +14,8 @@ public interface NotificationRepository extends MongoRepository<Notification, St
     long countByUserIdAndReadFalse(String userId);
 
     List<Notification> findByUserIdAndReadFalse(String userId);
+
+    List<Notification> findByUserIdAndRelatedItemId(String userId, String relatedItemId);
+
+    List<Notification> findByMatchId(String matchId);
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('My Profile')}"></head>
+<head th:replace="~{fragments/layout :: head('My Profile & Notification Settings')}"></head>
 <body>
 
 <div class="app-shell">
@@ -8,21 +8,24 @@
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
     <div class="main-area">
-        <div th:replace="~{fragments/layout :: topbar('My Profile')}"></div>
+        <div th:replace="~{fragments/layout :: topbar('Profile &amp; Notification Settings')}"></div>
 
         <main class="content-wrapper">
             <div class="container-narrow">
                 <div th:replace="~{fragments/layout :: flashMessages}"></div>
 
-                <div class="card">
+                <div class="card" style="margin-bottom: 1.5rem;">
                     <div class="card-header-row">
                         <div>
-                            <h2 class="card-title">Account Information</h2>
+                            <h2 class="card-title">Institutional Profile</h2>
                             <p style="margin:0.25rem 0 0; font-size:0.86rem; color:var(--text-secondary);">
-                                Manage your campus profile details
+                                Verified BMSCE account information
                             </p>
                         </div>
-                        <span class="badge badge-primary" th:text="${user.role}">STUDENT</span>
+                        <div style="display:flex; gap:0.5rem;">
+                            <span class="badge badge-primary" th:text="${user.role}">STUDENT</span>
+                            <span class="badge badge-success" th:text="${user.approvalStatus.displayName}">Approved</span>
+                        </div>
                     </div>
 
                     <form th:action="@{/profile}" th:object="${profileForm}" method="post" data-loading="true">
@@ -34,23 +37,102 @@
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">College Email (Read-only)</label>
+                                <label class="form-label">Institutional Email (Verified)</label>
                                 <input class="form-control" type="email" th:value="${user.email}" disabled>
+                            </div>
+
+                            <div class="form-group" th:if="${user.usn != null}">
+                                <label class="form-label">USN</label>
+                                <input class="form-control" type="text" th:value="${user.usn}" disabled>
+                            </div>
+
+                            <div class="form-group" th:if="${user.employeeId != null}">
+                                <label class="form-label">Employee ID</label>
+                                <input class="form-control" type="text" th:value="${user.employeeId}" disabled>
                             </div>
 
                             <div class="form-group">
                                 <label class="form-label" for="department">Department</label>
-                                <input class="form-control" type="text" id="department" th:field="*{department}" placeholder="e.g. Computer Science">
+                                <input class="form-control" type="text" id="department" th:field="*{department}">
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="phone">Contact Phone (Optional)</label>
-                                <input class="form-control" type="text" id="phone" th:field="*{phone}" placeholder="+1 555 0100">
+                                <label class="form-label" for="phone">Contact Phone</label>
+                                <input class="form-control" type="text" id="phone" th:field="*{phone}" placeholder="+919876543210">
                             </div>
                         </div>
 
                         <button type="submit" class="btn btn-primary">Save Profile Changes</button>
                     </form>
+                </div>
+
+                <div class="card" id="notifications" style="margin-bottom: 1.5rem;">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Notification Settings</h2>
+                            <p style="margin:0.25rem 0 0; font-size:0.86rem; color:var(--text-secondary);">
+                                Control how you receive automatic high-confidence match alerts on BMSCE FINDIT
+                            </p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/profile/preferences}" method="post" style="margin-bottom:1.5rem;">
+                        <div class="form-group">
+                            <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer;">
+                                <input type="checkbox" name="emailNotificationsEnabled" value="true"
+                                       th:checked="${user.emailNotificationsEnabled}">
+                                <span><strong>Email Notifications (ON/OFF)</strong> &mdash; Send match alerts to <span th:text="${user.email}">email</span></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer;">
+                                <input type="checkbox" name="smsNotificationsEnabled" value="true"
+                                       th:checked="${user.smsNotificationsEnabled}"
+                                       th:disabled="${!user.mobileVerified or !user.smsConsentGiven}">
+                                <span>
+                                    <strong>SMS Notifications (ON/OFF)</strong> &mdash;
+                                    <span th:if="${user.mobileVerified and user.smsConsentGiven}" class="badge badge-success">Verified (<span th:text="${user.phone}"></span>)</span>
+                                    <span th:if="${!user.mobileVerified or !user.smsConsentGiven}" class="badge badge-warning">Requires Mobile OTP &amp; Consent Below</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-sm">Save Notification Preferences</button>
+                    </form>
+
+                    <div style="border-top:1px solid var(--border-color); padding-top:1.25rem;">
+                        <h3 class="card-title" style="font-size:0.98rem; margin-bottom:0.5rem;">Verify Indian Mobile Number for SMS Alerts</h3>
+                        <div class="alert alert-warning" th:if="${!smsConfigured}" th:text="${smsConfigStatus}">SMS warning</div>
+
+                        <form th:action="@{/profile/mobile/send-otp}" method="post" style="margin-bottom:1rem;">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label" for="mobilePhone">Indian Mobile Number (+91)</label>
+                                    <input class="form-control" type="text" id="mobilePhone" name="phone"
+                                           th:value="${user.phone}" placeholder="+919876543210" required>
+                                </div>
+                                <div class="form-group" style="justify-content:flex-end;">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Send Mobile OTP</button>
+                                </div>
+                            </div>
+                            <label style="display:flex; align-items:flex-start; gap:0.55rem; font-size:0.84rem; color:var(--text-secondary);">
+                                <input type="checkbox" name="smsConsent" value="true" th:checked="${user.smsConsentGiven}" required>
+                                <span>I explicitly consent to receive transactional BMSCE FINDIT match-alert SMS messages on this mobile number (no promotional SMS will be sent).</span>
+                            </label>
+                        </form>
+
+                        <form th:action="@{/profile/mobile/verify-otp}" method="post" class="form-grid" style="align-items:end;">
+                            <input type="hidden" name="phone" th:value="${user.phone}">
+                            <div class="form-group" style="margin:0;">
+                                <label class="form-label" for="mobileOtp">Enter 6-Digit Mobile OTP</label>
+                                <input class="form-control" type="text" id="mobileOtp" name="otp" maxlength="6" pattern="\d{6}" placeholder="123456" required>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <button type="submit" class="btn btn-success btn-sm">Verify Mobile &amp; Enable SMS</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </main>

@@ -8,6 +8,8 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Document(collection = "notifications")
 @CompoundIndex(name = "user_read_idx", def = "{'userId': 1, 'read': 1}")
@@ -27,6 +29,18 @@ public class Notification {
 
     private String relatedItemId;
 
+    private String matchId;
+
+    private String itemTitle;
+
+    private String foundLocation;
+
+    private String matchConfidence;
+
+    private List<NotificationChannel> channels = new ArrayList<>(List.of(NotificationChannel.IN_APP));
+
+    private NotificationLifecycleStatus lifecycleStatus = NotificationLifecycleStatus.NEW_MATCH;
+
     private boolean read = false;
 
     @CreatedDate
@@ -41,6 +55,22 @@ public class Notification {
         this.notificationType = notificationType;
         this.relatedItemId = relatedItemId;
         this.read = false;
+        this.lifecycleStatus = resolveDefaultLifecycle(notificationType);
+    }
+
+    private static NotificationLifecycleStatus resolveDefaultLifecycle(NotificationType type) {
+        if (type == null) {
+            return NotificationLifecycleStatus.VIEWED;
+        }
+        return switch (type) {
+            case MATCH_FOUND -> NotificationLifecycleStatus.NEW_MATCH;
+            case CLAIM_SUBMITTED -> NotificationLifecycleStatus.CLAIM_SUBMITTED;
+            case CLAIM_STATUS_CHANGED -> NotificationLifecycleStatus.UNDER_VERIFICATION;
+            case CLAIM_APPROVED -> NotificationLifecycleStatus.APPROVED;
+            case CLAIM_REJECTED -> NotificationLifecycleStatus.REJECTED;
+            case ITEM_RETURNED -> NotificationLifecycleStatus.ITEM_RETURNED;
+            case REPORT_UPDATED -> NotificationLifecycleStatus.VIEWED;
+        };
     }
 
     public String getId() {
@@ -81,6 +111,54 @@ public class Notification {
 
     public void setRelatedItemId(String relatedItemId) {
         this.relatedItemId = relatedItemId;
+    }
+
+    public String getMatchId() {
+        return matchId;
+    }
+
+    public void setMatchId(String matchId) {
+        this.matchId = matchId;
+    }
+
+    public String getItemTitle() {
+        return itemTitle;
+    }
+
+    public void setItemTitle(String itemTitle) {
+        this.itemTitle = itemTitle;
+    }
+
+    public String getFoundLocation() {
+        return foundLocation;
+    }
+
+    public void setFoundLocation(String foundLocation) {
+        this.foundLocation = foundLocation;
+    }
+
+    public String getMatchConfidence() {
+        return matchConfidence;
+    }
+
+    public void setMatchConfidence(String matchConfidence) {
+        this.matchConfidence = matchConfidence;
+    }
+
+    public List<NotificationChannel> getChannels() {
+        return channels;
+    }
+
+    public void setChannels(List<NotificationChannel> channels) {
+        this.channels = channels;
+    }
+
+    public NotificationLifecycleStatus getLifecycleStatus() {
+        return lifecycleStatus;
+    }
+
+    public void setLifecycleStatus(NotificationLifecycleStatus lifecycleStatus) {
+        this.lifecycleStatus = lifecycleStatus;
     }
 
     public boolean isRead() {

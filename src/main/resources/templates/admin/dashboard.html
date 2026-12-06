@@ -8,16 +8,25 @@
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
     <div class="main-area">
-        <div th:replace="~{fragments/layout :: topbar('Administration & Analytics')}"></div>
+        <div th:replace="~{fragments/layout :: topbar('BMSCE FINDIT &mdash; Administration')}"></div>
 
         <main class="content-wrapper">
             <div th:replace="~{fragments/layout :: flashMessages}"></div>
+
+            <div class="alert alert-warning" th:if="${!emailConfigured}">
+                <span><strong>Email Configuration Warning:</strong> <span th:text="${emailConfigStatus}">Missing config</span></span>
+                <a th:href="@{/admin/emails}" class="btn btn-secondary btn-sm">Email &amp; SMS Logs</a>
+            </div>
+            <div class="alert alert-warning" th:if="${!smsConfigured}">
+                <span><strong>SMS Configuration Warning:</strong> <span th:text="${smsConfigStatus}">Missing SMS config</span></span>
+                <a th:href="@{/admin/emails}" class="btn btn-secondary btn-sm">View Delivery Logs</a>
+            </div>
 
             <section class="stats-grid">
                 <div class="stat-card">
                     <span class="stat-label">Registered Users</span>
                     <span class="stat-value" th:text="${stats.totalUsers}">0</span>
-                    <span class="stat-hint">Students, faculty &amp; staff</span>
+                    <span class="stat-hint" th:text="${pendingApprovalsCount} + ' pending approval'">0 pending</span>
                 </div>
                 <div class="stat-card">
                     <span class="stat-label">Lost Reports</span>
@@ -30,19 +39,19 @@
                     <span class="stat-hint">Reported campus items</span>
                 </div>
                 <div class="stat-card">
-                    <span class="stat-label">Open Reports</span>
-                    <span class="stat-value" th:text="${stats.openReports}">0</span>
-                    <span class="stat-hint">Unresolved cases</span>
-                </div>
-                <div class="stat-card">
                     <span class="stat-label">Pending Claims</span>
                     <span class="stat-value" style="color:var(--warning);" th:text="${stats.pendingClaims}">0</span>
                     <span class="stat-hint">Awaiting verification</span>
                 </div>
                 <div class="stat-card">
-                    <span class="stat-label">Approved Claims</span>
-                    <span class="stat-value" style="color:var(--blue-primary);" th:text="${stats.approvedClaims}">0</span>
-                    <span class="stat-hint">Ready for pickup</span>
+                    <span class="stat-label">Medium Matches</span>
+                    <span class="stat-value" style="color:var(--blue-primary);" th:text="${mediumMatchesCount}">0</span>
+                    <span class="stat-hint">For admin review (50–74%)</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Failed Alerts</span>
+                    <span class="stat-value" style="color:var(--danger);" th:text="${failedEmailsCount + failedSmsCount}">0</span>
+                    <span class="stat-hint" th:text="${failedEmailsCount + ' email, ' + failedSmsCount + ' SMS'}">0 email, 0 SMS</span>
                 </div>
                 <div class="stat-card">
                     <span class="stat-label">Recovered Items</span>
@@ -59,19 +68,27 @@
             <section class="quick-actions-grid">
                 <a th:href="@{/admin/claims}" class="quick-action-tile">
                     <span class="quick-action-title">Claim Management</span>
-                    <span class="quick-action-desc">Verify ownership evidence</span>
+                    <span class="quick-action-desc">Verify ownership &amp; Handover OTP</span>
                 </a>
-                <a th:href="@{/admin/reports}" class="quick-action-tile">
-                    <span class="quick-action-title">Report Management</span>
-                    <span class="quick-action-desc">Audit lost &amp; found items</span>
+                <a th:href="@{/admin/matches}" class="quick-action-tile">
+                    <span class="quick-action-title">Match Suggestions</span>
+                    <span class="quick-action-desc">Review High &amp; Medium matches</span>
+                </a>
+                <a th:href="@{/admin/emails}" class="quick-action-tile">
+                    <span class="quick-action-title">Email &amp; SMS Logs</span>
+                    <span class="quick-action-desc">Delivery status, retries &amp; audit logs</span>
                 </a>
                 <a th:href="@{/admin/qr}" class="quick-action-tile">
                     <span class="quick-action-title">QR Verification Tags</span>
                     <span class="quick-action-desc">Generate &amp; revoke item QR codes</span>
                 </a>
-                <a th:href="@{/admin/users}" class="quick-action-tile">
-                    <span class="quick-action-title">User Management</span>
-                    <span class="quick-action-desc">Manage accounts &amp; suspensions</span>
+                <a th:href="@{/admin/users}" class="quick-action-tile" th:if="${isAdmin}">
+                    <span class="quick-action-title">Users &amp; Approvals</span>
+                    <span class="quick-action-desc">Approve BMSCE accounts &amp; staff</span>
+                </a>
+                <a th:href="@{/admin/reports}" class="quick-action-tile">
+                    <span class="quick-action-title">Report Management</span>
+                    <span class="quick-action-desc">Audit lost &amp; found items</span>
                 </a>
             </section>
 

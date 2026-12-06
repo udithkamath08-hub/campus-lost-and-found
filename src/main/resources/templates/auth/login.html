@@ -1,52 +1,68 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+
 <body>
 
-<header th:replace="~{fragments/layout :: publicNavbar}"></header>
+    <header th:replace="~{fragments/layout :: publicNavbar}"></header>
 
-<main class="auth-wrapper">
-    <div class="auth-card">
-        <div class="auth-header">
-            <div class="brand-logo-wrap-lg">
-                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Crest" class="brand-logo">
+    <main class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div style="font-weight:800; font-size:0.9rem; letter-spacing:0.08em; color:var(--blue-primary); margin-bottom:0.35rem;">BMSCE FINDIT</div>
+                <h1>Sign In to Portal</h1>
+                <p>Exclusively for verified BMSCE students, faculty &amp; staff</p>
             </div>
-            <h1>Sign In to Portal</h1>
-            <p>Find. Return. Reconnect.</p>
-        </div>
 
-        <div class="alert alert-success" th:if="${param.registered}">
-            Registration successful! Please sign in with your credentials.
-        </div>
-        <div class="alert alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
-        <div class="alert alert-info" th:if="${param.logout}">
-            You have been securely signed out.
-        </div>
-        <div class="alert alert-danger" th:if="${param.error}">
-            Invalid college email or password. Please try again.
-        </div>
-        <div class="alert alert-danger" th:if="${param.disabled}">
-            Your account has been suspended. Please contact campus administration.
-        </div>
-
-        <form th:action="@{/login}" method="post" data-loading="true">
-            <div class="form-group">
-                <label class="form-label" for="email">College Email Address</label>
-                <input class="form-control" type="email" id="email" name="email" placeholder="student@campus.edu" required autofocus>
+            <div class="alert alert-success" th:if="${param.registered != null or param.verified != null}">
+                Verification complete! Please sign in with your BMSCE credentials.
             </div>
-            <div class="form-group">
-                <label class="form-label" for="password">Password</label>
-                <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" required>
+            <div class="alert alert-success" th:if="${successMessage != null}" th:text="${successMessage}"></div>
+            <div class="alert alert-info" th:if="${param.logout != null}">
+                You have been securely signed out.
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
-        </form>
+            <div class="alert alert-warning" th:if="${param.unverified != null}">
+                Your email OTP is not yet verified. <a th:href="@{/verify-email}" style="font-weight:700;">Verify Email OTP</a>
+            </div>
+            <div class="alert alert-warning" th:if="${param.pending_approval != null}">
+                Your institutional ID is awaiting administrator approval. Please check back once approved.
+            </div>
+            <div class="alert alert-danger" th:if="${param.rejected != null}">
+                Your registration could not be verified and was rejected by administration.
+            </div>
+            <div class="alert alert-danger" th:if="${param.ratelimit != null}">
+                Too many sign-in attempts. Please wait a few minutes before trying again.
+            </div>
+            <div class="alert alert-danger" th:if="${param.error != null}">
+                Invalid institutional email or password. Please try again.
+            </div>
+            <div class="alert alert-danger" th:if="${param.disabled != null}">
+                Your account has been suspended. Please contact BMSCE administration.
+            </div>
 
-        <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--text-secondary);">
-            New to the portal? <a th:href="@{/register}">Create a student or faculty account</a>
-        </p>
-    </div>
-</main>
+            <form th:action="@{/login}" method="post" data-loading="true">
+                <input type="hidden" name="next" th:if="${next != null}" th:value="${next}">
+                <div class="form-group">
+                    <label class="form-label" for="email">Institutional Email Address</label>
+                    <input class="form-control" type="email" id="email" name="email" placeholder="yourname@bmsce.ac.in" required autofocus>
+                </div>
 
-<script th:src="@{/js/app.js}"></script>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+            </form>
+
+            <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--text-secondary);">
+                New BMSCE student or faculty? <a th:href="@{/register}">Register with institutional credentials</a>
+            </p>
+        </div>
+    </main>
+
+    <script th:src="@{/js/app.js}"></script>
 </body>
+
 </html>

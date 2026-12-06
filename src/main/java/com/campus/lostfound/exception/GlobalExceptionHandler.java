@@ -53,6 +53,17 @@ public class GlobalExceptionHandler {
         return "error/error";
     }
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    public Object handleRateLimit(RateLimitExceededException ex, HttpServletRequest request, Model model) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ApiResponse.error(ex.getMessage()));
+        }
+        model.addAttribute("statusCode", 429);
+        model.addAttribute("errorTitle", "Too Many Requests");
+        model.addAttribute("errorMessage", ex.getMessage());
+        return "error/error";
+    }
+
     @ExceptionHandler(DuplicateResourceException.class)
     public Object handleDuplicate(DuplicateResourceException ex, HttpServletRequest request, Model model) {
         if (isApiRequest(request)) {

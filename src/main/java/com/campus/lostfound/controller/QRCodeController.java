@@ -23,7 +23,7 @@ public class QRCodeController {
     }
 
     @GetMapping("/verify/{token}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CAMPUS_SECURITY')")
     public String verifyQrToken(@PathVariable String token, Model model) {
         QrVerificationResponse verification = qrCodeService.validateToken(token);
         model.addAttribute("verification", verification);
@@ -31,7 +31,7 @@ public class QRCodeController {
     }
 
     @GetMapping("/api/items/{id}/qr")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CAMPUS_SECURITY')")
     public ResponseEntity<byte[]> generateAndDownloadQr(
             @PathVariable String id,
             @RequestParam(value = "download", defaultValue = "true") boolean download) {

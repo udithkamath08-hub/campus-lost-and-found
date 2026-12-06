@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -65,11 +66,17 @@ class WebPagesIntegrationTest {
         itemRepository.deleteAll();
         userRepository.deleteAll();
 
-        student = userRepository.save(new User("Student One", "student1@campus.edu",
-                passwordEncoder.encode("Pass12345"), Role.STUDENT));
-        faculty = userRepository.save(new User("Faculty One", "faculty1@campus.edu",
-                passwordEncoder.encode("Pass12345"), Role.FACULTY));
-        admin = userRepository.save(new User("Admin One", "admin1@campus.edu",
+        student = new User("Student One", "student1.cs23@bmsce.ac.in",
+                passwordEncoder.encode("Pass12345"), Role.STUDENT);
+        student.setUsn("1BM23CS111");
+        student = userRepository.save(student);
+
+        faculty = new User("Faculty One", "faculty1@bmsce.ac.in",
+                passwordEncoder.encode("Pass12345"), Role.FACULTY);
+        faculty.setEmployeeId("FAC111");
+        faculty = userRepository.save(faculty);
+
+        admin = userRepository.save(new User("Admin One", "admin1@bmsce.ac.in",
                 passwordEncoder.encode("Pass12345"), Role.ADMIN));
 
         foundItem = new Item();
@@ -88,15 +95,30 @@ class WebPagesIntegrationTest {
     }
 
     @Test
-    void publicPagesRenderCleanly() throws Exception {
+    void publicPagesRenderCleanlyWithPlainTextBmsceFinditAndNoLogosAnywhere() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("BMSCE FINDIT")))
                 .andExpect(content().string(containsString("Lost something? Find it.")))
-                .andExpect(content().string(containsString("/images/campus-logo.jpg")));
-        mockMvc.perform(get("/login")).andExpect(status().isOk());
-        mockMvc.perform(get("/register")).andExpect(status().isOk());
+                .andExpect(content().string(not(containsString("campus-logo"))))
+                .andExpect(content().string(not(containsString("brand-logo"))))
+                .andExpect(content().string(not(containsString("rel=\"icon\""))));
+
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("BMSCE FINDIT")))
+                .andExpect(content().string(not(containsString("campus-logo"))));
+
+        mockMvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "Welcome to BMSCE FINDIT. This platform is exclusively available to verified BMSCE students and faculty members. Please register using your official institutional credentials.")))
+                .andExpect(content().string(containsString("Student Registration")))
+                .andExpect(content().string(containsString("Faculty Registration")))
+                .andExpect(content().string(not(containsString("campus-logo"))));
+
+        mockMvc.perform(get("/verify-email")).andExpect(status().isOk());
         mockMvc.perform(get("/browse")).andExpect(status().isOk());
-        mockMvc.perform(get("/images/campus-logo.jpg")).andExpect(status().isOk());
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mockMvc.perform(get("/items/" + foundItem.getId()))
                 .andExpect(status().isOk())
@@ -104,32 +126,42 @@ class WebPagesIntegrationTest {
     }
 
     @Test
-    void studentAndFacultyPagesRenderCleanly() throws Exception {
+    void studentAndFacultyPagesRenderCleanlyWithNoLogos() throws Exception {
         CustomUserDetails studentDetails = new CustomUserDetails(student);
         mockMvc.perform(get("/dashboard").with(user(studentDetails)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("STUDENT PORTAL")));
+                .andExpect(content().string(containsString("STUDENT PORTAL")))
+                .andExpect(content().string(containsString("BMSCE FINDIT")))
+                .andExpect(content().string(not(containsString("campus-logo"))));
         mockMvc.perform(get("/report-lost").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/report-found").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/matches").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/my-reports").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/my-claims").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/notifications").with(user(studentDetails))).andExpect(status().isOk());
-        mockMvc.perform(get("/profile").with(user(studentDetails))).andExpect(status().isOk());
+        mockMvc.perform(get("/profile").with(user(studentDetails)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("SMS Notifications (ON/OFF)")));
 
         CustomUserDetails facultyDetails = new CustomUserDetails(faculty);
         mockMvc.perform(get("/dashboard").with(user(facultyDetails)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("FACULTY PORTAL")));
+                .andExpect(content().string(containsString("FACULTY PORTAL")))
+                .andExpect(content().string(not(containsString("campus-logo"))));
     }
 
     @Test
-    void adminAndQrVerificationPagesRenderCleanly() throws Exception {
+    void adminMatchLogsAndQrVerificationPagesRenderCleanly() throws Exception {
         CustomUserDetails adminDetails = new CustomUserDetails(admin);
         QRCodeService.GeneratedQrResult qrResult = qrCodeService.generateQrForFoundItem(foundItem.getId());
 
-        mockMvc.perform(get("/admin/dashboard").with(user(adminDetails))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/dashboard").with(user(adminDetails)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("BMSCE FINDIT")))
+                .andExpect(content().string(not(containsString("campus-logo"))));
         mockMvc.perform(get("/admin/claims").with(user(adminDetails))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/matches").with(user(adminDetails))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/emails").with(user(adminDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/admin/reports").with(user(adminDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/admin/users").with(user(adminDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/admin/qr").with(user(adminDetails))).andExpect(status().isOk());

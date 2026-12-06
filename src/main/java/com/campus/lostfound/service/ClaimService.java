@@ -12,6 +12,7 @@ import com.campus.lostfound.model.Item;
 import com.campus.lostfound.model.ItemStatus;
 import com.campus.lostfound.model.Match;
 import com.campus.lostfound.model.MatchStatus;
+import com.campus.lostfound.model.NotificationLifecycleStatus;
 import com.campus.lostfound.model.NotificationType;
 import com.campus.lostfound.model.ReportType;
 import com.campus.lostfound.model.Role;
@@ -19,9 +20,14 @@ import com.campus.lostfound.model.User;
 import com.campus.lostfound.repository.ClaimRepository;
 import com.campus.lostfound.repository.ItemRepository;
 import com.campus.lostfound.repository.MatchRepository;
+import com.campus.lostfound.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +37,7 @@ import java.util.stream.Collectors;
 @Service
 public class ClaimService {
 
+    private static final int MAX_HANDOVER_OTP_ATTEMPTS = 5;
     private static final Set<ClaimStatus> ACTIVE_CLAIM_STATUSES = Set.of(
             ClaimStatus.PENDING,
             ClaimStatus.UNDER_REVIEW,
@@ -40,20 +47,32 @@ public class ClaimService {
     private final ClaimRepository claimRepository;
     private final ItemRepository itemRepository;
     private final MatchRepository matchRepository;
+    private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
     private final NotificationService notificationService;
+    private final OtpService otpService;
+    private final EmailNotificationService emailNotificationService;
+    private final AuditLogService auditLogService;
 
     public ClaimService(
             ClaimRepository claimRepository,
             ItemRepository itemRepository,
             MatchRepository matchRepository,
+            UserRepository userRepository,
             FileStorageService fileStorageService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            OtpService otpService,
+            EmailNotificationService emailNotificationService,
+            AuditLogService auditLogService) {
         this.claimRepository = claimRepository;
         this.itemRepository = itemRepository;
         this.matchRepository = matchRepository;
+        this.userRepository = userRepository;
         this.fileStorageService = fileStorageService;
         this.notificationService = notificationService;
+        this.otpService = otpService;
+        this.emailNotificationService = emailNotificationService;
+        this.auditLogService = auditLogService;
     }
 
     public ClaimResponse submitClaim(ClaimRequest request, MultipartFile evidence, User claimant) {
@@ -105,11 +124,13 @@ public class ClaimService {
                 NotificationType.CLAIM_SUBMITTED,
                 item.getId()
         );
+        notificationService.updateLifecycleForUserAndItem(
+                claimant.getId(), item.getId(), NotificationLifecycleStatus.CLAIM_SUBMITTED);
 
         notificationService.notifyUser(
                 item.getReportedBy(),
                 "An ownership claim has been submitted for the found item \"" + item.getTitle()
-                        + "\" (" + item.getReportCode() + ") and is awaiting admin review.",
+                        + "\" (" + item.getReportCode() + ") and is awaiting verification.",
                 NotificationType.CLAIM_SUBMITTED,
                 item.getId()
         );
@@ -131,17 +152,17 @@ public class ClaimService {
 
     public ClaimResponse getClaimById(String claimId, User currentUser) {
         Claim claim = getClaimEntity(claimId);
-        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+        boolean isStaff = isVerificationStaff(currentUser);
         boolean isOwner = claim.getClaimantId().equals(currentUser.getId());
-        if (!isAdmin && !isOwner) {
+        if (!isStaff && !isOwner) {
             throw new UnauthorizedException("You are not authorized to view this claim.");
         }
         Item item = itemRepository.findById(claim.getItemId()).orElse(null);
         return ClaimResponse.fromClaim(claim, item);
     }
 
-    public ClaimResponse markUnderReview(String claimId, String adminRemarks, User admin) {
-        requireAdmin(admin);
+    public ClaimResponse markUnderReview(String claimId, String adminRemarks, User staff) {
+        requireVerificationStaff(staff);
         Claim claim = getClaimEntity(claimId);
         if (claim.getStatus() == ClaimStatus.COMPLETED || claim.getStatus() == ClaimStatus.REJECTED) {
             throw new BadRequestException("Cannot change status of a finalized claim.");
@@ -150,32 +171,41 @@ public class ClaimService {
         if (adminRemarks != null && !adminRemarks.isBlank()) {
             claim.setAdminRemarks(adminRemarks.trim());
         }
-        claim.setReviewedBy(admin.getId());
+        claim.setReviewedBy(staff.getId());
         Claim saved = claimRepository.save(claim);
 
         Item item = itemRepository.findById(claim.getItemId()).orElse(null);
         String itemTitle = item != null ? item.getTitle() : "the reported item";
         notificationService.notifyUser(
                 claim.getClaimantId(),
-                "Your claim for \"" + itemTitle + "\" is now UNDER REVIEW by campus administration.",
+                "Your claim for \"" + itemTitle + "\" is now UNDER VERIFICATION by campus staff.",
                 NotificationType.CLAIM_STATUS_CHANGED,
                 claim.getItemId()
         );
+        notificationService.updateLifecycleForUserAndItem(
+                claim.getClaimantId(), claim.getItemId(), NotificationLifecycleStatus.UNDER_VERIFICATION);
         return ClaimResponse.fromClaim(saved, item);
     }
 
-    public ClaimResponse approveClaim(String claimId, String adminRemarks, User admin) {
-        requireAdmin(admin);
+    public ClaimResponse approveClaim(String claimId, String adminRemarks, User staff) {
+        requireVerificationStaff(staff);
         Claim claim = getClaimEntity(claimId);
         if (claim.getStatus() != ClaimStatus.PENDING && claim.getStatus() != ClaimStatus.UNDER_REVIEW) {
             throw new BadRequestException("Only PENDING or UNDER_REVIEW claims can be approved.");
         }
 
+        // Generate a one-time handover OTP only upon claim approval
+        String rawHandoverOtp = otpService.generateNumericOtp();
+        claim.setHandoverOtpHash(otpService.hashCode(rawHandoverOtp));
+        claim.setHandoverOtpExpiresAt(Instant.now().plus(24, ChronoUnit.HOURS));
+        claim.setHandoverOtpAttempts(0);
+        claim.setHandoverVerified(false);
+
         claim.setStatus(ClaimStatus.APPROVED);
         claim.setAdminRemarks(adminRemarks != null && !adminRemarks.isBlank()
                 ? adminRemarks.trim()
-                : "Ownership verified. Please visit campus security/lost & found desk to collect your item.");
-        claim.setReviewedBy(admin.getId());
+                : "Ownership verified. Present your one-time Handover OTP at the BMSCE Lost & Found desk to collect your item.");
+        claim.setReviewedBy(staff.getId());
         Claim saved = claimRepository.save(claim);
 
         Item item = itemRepository.findById(claim.getItemId()).orElse(null);
@@ -188,16 +218,26 @@ public class ClaimService {
         notificationService.notifyUser(
                 claim.getClaimantId(),
                 "Your ownership claim for \"" + itemTitle + "\" has been APPROVED! "
-                        + "Visit the Campus Lost & Found desk for final pickup verification.",
+                        + "Your one-time Handover OTP for item collection is: " + rawHandoverOtp + " (valid 24 hours).",
                 NotificationType.CLAIM_APPROVED,
                 claim.getItemId()
         );
+        notificationService.updateLifecycleForUserAndItem(
+                claim.getClaimantId(), claim.getItemId(), NotificationLifecycleStatus.APPROVED);
+
+        if (item != null) {
+            userRepository.findById(claim.getClaimantId())
+                    .ifPresent(claimant -> emailNotificationService.sendHandoverOtpEmail(claimant, item, rawHandoverOtp));
+        }
+
+        auditLogService.record("CLAIM_APPROVED", staff.getId(), staff.getEmail(), saved.getId(),
+                "Approved claim " + saved.getId() + " and issued one-time handover OTP", false);
 
         return ClaimResponse.fromClaim(saved, item);
     }
 
-    public ClaimResponse rejectClaim(String claimId, String adminRemarks, User admin) {
-        requireAdmin(admin);
+    public ClaimResponse rejectClaim(String claimId, String adminRemarks, User staff) {
+        requireVerificationStaff(staff);
         Claim claim = getClaimEntity(claimId);
         if (claim.getStatus() == ClaimStatus.COMPLETED) {
             throw new BadRequestException("Cannot reject a claim whose item return is already completed.");
@@ -208,7 +248,7 @@ public class ClaimService {
 
         claim.setStatus(ClaimStatus.REJECTED);
         claim.setAdminRemarks(adminRemarks.trim());
-        claim.setReviewedBy(admin.getId());
+        claim.setReviewedBy(staff.getId());
         Claim saved = claimRepository.save(claim);
 
         Item item = itemRepository.findById(claim.getItemId()).orElse(null);
@@ -229,22 +269,70 @@ public class ClaimService {
                 NotificationType.CLAIM_REJECTED,
                 claim.getItemId()
         );
+        notificationService.updateLifecycleForUserAndItem(
+                claim.getClaimantId(), claim.getItemId(), NotificationLifecycleStatus.REJECTED);
+
+        auditLogService.record("CLAIM_REJECTED", staff.getId(), staff.getEmail(), saved.getId(),
+                "Rejected claim " + saved.getId() + ": " + adminRemarks.trim(), false);
 
         return ClaimResponse.fromClaim(saved, item);
     }
 
-    public ClaimResponse confirmItemReturn(String claimId, String adminRemarks, User admin) {
-        requireAdmin(admin);
+    public ClaimResponse verifyHandoverOtpAndComplete(String claimId, String handoverOtp, String adminRemarks, User staff) {
+        requireVerificationStaff(staff);
+        Claim claim = getClaimEntity(claimId);
+        if (claim.getStatus() != ClaimStatus.APPROVED) {
+            throw new BadRequestException("Only APPROVED claims can complete handover verification.");
+        }
+        if (claim.getHandoverOtpHash() == null || claim.getHandoverOtpExpiresAt() == null) {
+            throw new BadRequestException("No handover OTP was generated for this claim.");
+        }
+        if (claim.getHandoverOtpExpiresAt().isBefore(Instant.now())) {
+            auditLogService.record("HANDOVER_OTP_EXPIRED", staff.getId(), staff.getEmail(), claimId,
+                    "Expired handover OTP attempted for claim " + claimId, true);
+            throw new BadRequestException("Handover OTP has expired. Re-approve or issue a new handover OTP.");
+        }
+        if (claim.getHandoverOtpAttempts() >= MAX_HANDOVER_OTP_ATTEMPTS) {
+            auditLogService.record("HANDOVER_OTP_LOCKED", staff.getId(), staff.getEmail(), claimId,
+                    "Exceeded maximum handover OTP attempts for claim " + claimId, true);
+            throw new BadRequestException("Maximum handover OTP attempts exceeded.");
+        }
+        if (handoverOtp == null || handoverOtp.isBlank()) {
+            throw new BadRequestException("Handover OTP is required to confirm physical item return.");
+        }
+
+        String submittedHash = otpService.hashCode(handoverOtp.trim());
+        if (!MessageDigest.isEqual(
+                submittedHash.getBytes(StandardCharsets.UTF_8),
+                claim.getHandoverOtpHash().getBytes(StandardCharsets.UTF_8))) {
+            claim.setHandoverOtpAttempts(claim.getHandoverOtpAttempts() + 1);
+            claimRepository.save(claim);
+            auditLogService.record("HANDOVER_OTP_FAILED", staff.getId(), staff.getEmail(), claimId,
+                    "Invalid handover OTP entered for claim " + claimId + " (attempt " + claim.getHandoverOtpAttempts() + ")", true);
+            throw new BadRequestException("Invalid handover OTP. Please verify the code with the claimant.");
+        }
+
+        claim.setHandoverVerified(true);
+        claim.setHandoverVerifiedBy(staff.getId());
+        claim.setHandoverVerifiedAt(Instant.now());
+        return finalizeItemReturn(claim, adminRemarks, staff);
+    }
+
+    public ClaimResponse confirmItemReturn(String claimId, String adminRemarks, User staff) {
+        requireVerificationStaff(staff);
         Claim claim = getClaimEntity(claimId);
         if (claim.getStatus() != ClaimStatus.APPROVED) {
             throw new BadRequestException("Only APPROVED claims can be marked as returned/completed.");
         }
+        return finalizeItemReturn(claim, adminRemarks, staff);
+    }
 
+    private ClaimResponse finalizeItemReturn(Claim claim, String adminRemarks, User staff) {
         claim.setStatus(ClaimStatus.COMPLETED);
         if (adminRemarks != null && !adminRemarks.isBlank()) {
             claim.setAdminRemarks(adminRemarks.trim());
         }
-        claim.setReviewedBy(admin.getId());
+        claim.setReviewedBy(staff.getId());
         Claim saved = claimRepository.save(claim);
 
         Item item = itemRepository.findById(claim.getItemId())
@@ -260,14 +348,13 @@ public class ClaimService {
             matchRepository.saveAll(matches);
         }
 
-        // Automatically close competing pending/under-review claims on the recovered item
         List<Claim> siblingClaims = claimRepository.findByItemIdOrderByCreatedAtDesc(item.getId());
         for (Claim other : siblingClaims) {
             if (!other.getId().equals(saved.getId())
                     && (other.getStatus() == ClaimStatus.PENDING || other.getStatus() == ClaimStatus.UNDER_REVIEW)) {
                 other.setStatus(ClaimStatus.REJECTED);
                 other.setAdminRemarks("Item has been verified and returned to another confirmed owner.");
-                other.setReviewedBy(admin.getId());
+                other.setReviewedBy(staff.getId());
                 claimRepository.save(other);
                 notificationService.notifyUser(
                         other.getClaimantId(),
@@ -282,10 +369,12 @@ public class ClaimService {
         notificationService.notifyUser(
                 claim.getClaimantId(),
                 "Item return confirmed for \"" + item.getTitle() + "\" (" + item.getReportCode()
-                        + "). Thank you for using Campus Lost & Found!",
+                        + "). Thank you for using BMSCE FINDIT!",
                 NotificationType.ITEM_RETURNED,
                 item.getId()
         );
+        notificationService.updateLifecycleForUserAndItem(
+                claim.getClaimantId(), item.getId(), NotificationLifecycleStatus.ITEM_RETURNED);
 
         notificationService.notifyUser(
                 item.getReportedBy(),
@@ -295,6 +384,9 @@ public class ClaimService {
                 item.getId()
         );
 
+        auditLogService.record("HANDOVER_COMPLETED", staff.getId(), staff.getEmail(), saved.getId(),
+                "Confirmed handover and marked item " + item.getReportCode() + " as RECOVERED", false);
+
         return ClaimResponse.fromClaim(saved, item);
     }
 
@@ -302,7 +394,7 @@ public class ClaimService {
         if (currentUser == null) {
             return false;
         }
-        if (currentUser.getRole() == Role.ADMIN) {
+        if (isVerificationStaff(currentUser)) {
             return true;
         }
         return claimRepository.findByClaimantIdOrderByCreatedAtDesc(currentUser.getId())
@@ -315,9 +407,13 @@ public class ClaimService {
                 .orElseThrow(() -> new ResourceNotFoundException("Claim not found."));
     }
 
-    private void requireAdmin(User user) {
-        if (user == null || user.getRole() != Role.ADMIN) {
-            throw new UnauthorizedException("Only administrators can perform this action.");
+    private boolean isVerificationStaff(User user) {
+        return user != null && (user.getRole() == Role.ADMIN || user.getRole() == Role.CAMPUS_SECURITY);
+    }
+
+    private void requireVerificationStaff(User user) {
+        if (!isVerificationStaff(user)) {
+            throw new UnauthorizedException("Only authorized administrators or campus security can perform this action.");
         }
     }
 

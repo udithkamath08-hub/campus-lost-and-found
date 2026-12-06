@@ -26,6 +26,8 @@ public class Match {
 
     private int matchScore;
 
+    private MatchConfidence confidence = MatchConfidence.MEDIUM;
+
     private List<String> matchingFactors = new ArrayList<>();
 
     @NotNull
@@ -41,6 +43,7 @@ public class Match {
         this.lostItemId = lostItemId;
         this.foundItemId = foundItemId;
         this.matchScore = matchScore;
+        this.confidence = MatchConfidence.fromScore(matchScore);
         this.matchingFactors = matchingFactors != null ? matchingFactors : new ArrayList<>();
         this.status = MatchStatus.SUGGESTED;
     }
@@ -75,6 +78,15 @@ public class Match {
 
     public void setMatchScore(int matchScore) {
         this.matchScore = matchScore;
+        this.confidence = MatchConfidence.fromScore(matchScore);
+    }
+
+    public MatchConfidence getConfidence() {
+        return confidence;
+    }
+
+    public void setConfidence(MatchConfidence confidence) {
+        this.confidence = confidence;
     }
 
     public List<String> getMatchingFactors() {
