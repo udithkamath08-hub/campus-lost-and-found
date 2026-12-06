@@ -91,10 +91,12 @@ class WebPagesIntegrationTest {
     void publicPagesRenderCleanly() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Lost something? Find it.")));
+                .andExpect(content().string(containsString("Lost something? Find it.")))
+                .andExpect(content().string(containsString("/images/campus-logo.jpg")));
         mockMvc.perform(get("/login")).andExpect(status().isOk());
         mockMvc.perform(get("/register")).andExpect(status().isOk());
         mockMvc.perform(get("/browse")).andExpect(status().isOk());
+        mockMvc.perform(get("/images/campus-logo.jpg")).andExpect(status().isOk());
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mockMvc.perform(get("/items/" + foundItem.getId()))
                 .andExpect(status().isOk())

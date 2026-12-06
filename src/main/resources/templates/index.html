@@ -15,29 +15,34 @@
                 Report missing belongings, receive smart match recommendations, verify ownership securely, and recover items faster.
             </p>
             <div class="hero-cta">
-                <a th:href="@{/report-lost}" class="btn btn-primary" sec:authorize="isAuthenticated()">Report Lost Item</a>
+                <a th:href="@{/report-lost}" class="btn btn-gold" sec:authorize="isAuthenticated()">Report Lost Item</a>
                 <a th:href="@{/report-found}" class="btn btn-outline-light" sec:authorize="isAuthenticated()">Report Found Item</a>
-                <a th:href="@{/register}" class="btn btn-primary" sec:authorize="isAnonymous()">Get Started</a>
+                <a th:href="@{/register}" class="btn btn-gold" sec:authorize="isAnonymous()">Get Started</a>
                 <a th:href="@{/browse}" class="btn btn-outline-light">Browse Reported Items</a>
             </div>
         </div>
 
         <div class="hero-stats-panel">
-            <div class="hero-stat-box">
-                <div class="hero-stat-num" th:text="${stats.totalLostReports}">0</div>
-                <div class="hero-stat-label">Lost Reports Logged</div>
+            <div class="brand-logo-wrap-hero">
+                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Crest" class="brand-logo">
             </div>
-            <div class="hero-stat-box">
-                <div class="hero-stat-num" th:text="${stats.totalFoundReports}">0</div>
-                <div class="hero-stat-label">Found Items Reported</div>
-            </div>
-            <div class="hero-stat-box">
-                <div class="hero-stat-num" th:text="${stats.recoveredItems}">0</div>
-                <div class="hero-stat-label">Items Recovered</div>
-            </div>
-            <div class="hero-stat-box">
-                <div class="hero-stat-num" th:text="${stats.recoveryPercentage + '%'}">0%</div>
-                <div class="hero-stat-label">Campus Recovery Rate</div>
+            <div class="hero-stats-grid">
+                <div class="hero-stat-box">
+                    <div class="hero-stat-num" th:text="${stats.totalLostReports}">0</div>
+                    <div class="hero-stat-label">Lost Reports Logged</div>
+                </div>
+                <div class="hero-stat-box">
+                    <div class="hero-stat-num" th:text="${stats.totalFoundReports}">0</div>
+                    <div class="hero-stat-label">Found Items Reported</div>
+                </div>
+                <div class="hero-stat-box">
+                    <div class="hero-stat-num" th:text="${stats.recoveredItems}">0</div>
+                    <div class="hero-stat-label">Items Recovered</div>
+                </div>
+                <div class="hero-stat-box">
+                    <div class="hero-stat-num" style="color:var(--gold-accent);" th:text="${stats.recoveryPercentage + '%'}">0%</div>
+                    <div class="hero-stat-label">Campus Recovery Rate</div>
+                </div>
             </div>
         </div>
     </div>

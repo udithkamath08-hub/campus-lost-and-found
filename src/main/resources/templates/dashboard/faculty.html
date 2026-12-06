@@ -13,10 +13,10 @@
         <main class="content-wrapper">
             <div th:replace="~{fragments/layout :: flashMessages}"></div>
 
-            <section class="card" style="margin-bottom: 1.5rem; background: linear-gradient(120deg, #0B1220, #2457C5); color: #FFFFFF;">
+            <section class="card" style="margin-bottom: 1.5rem; background: linear-gradient(120deg, #0B1220, #2457C5); color: #FFFFFF; border-bottom: 3px solid var(--gold-accent);">
                 <div class="card-header-row" style="margin-bottom: 0;">
                     <div>
-                        <span class="badge badge-navy" style="margin-bottom: 0.5rem;">FACULTY PORTAL</span>
+                        <span class="badge" style="background:var(--gold-soft); color:#FDE68A; border:1px solid rgba(244,185,46,0.45); margin-bottom: 0.5rem;">FACULTY PORTAL</span>
                         <h2 style="margin:0; font-size:1.45rem;" th:text="'Welcome, Prof. ' + ${user.name}">Welcome</h2>
                         <p style="margin:0.35rem 0 0; color:#CBD5E1; font-size:0.9rem;">
                             <span th:text="${user.email}">email</span>
@@ -25,7 +25,7 @@
                         </p>
                     </div>
                     <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-                        <a th:href="@{/report-lost}" class="btn btn-primary">+ Report Lost Item</a>
+                        <a th:href="@{/report-lost}" class="btn btn-gold">+ Report Lost Item</a>
                         <a th:href="@{/report-found}" class="btn btn-outline-light">+ Report Found Item</a>
                     </div>
                 </div>

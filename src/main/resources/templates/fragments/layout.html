@@ -6,6 +6,7 @@
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
     <title th:text="${pageTitle} + ' | Campus Lost &amp; Found Portal'">Campus Lost &amp; Found Portal</title>
+    <link rel="icon" type="image/jpeg" th:href="@{/images/campus-logo.jpg}">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 <body>
@@ -13,7 +14,9 @@
 <header th:fragment="publicNavbar" class="public-navbar">
     <div class="navbar-inner">
         <a th:href="@{/}" class="brand-mark">
-            <span class="brand-badge">LF</span>
+            <span class="brand-logo-wrap">
+                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Portal Logo" class="brand-logo">
+            </span>
             <span>Campus Lost &amp; Found</span>
         </a>
         <nav class="nav-links">
@@ -30,10 +33,12 @@
 <aside th:fragment="sidebar(activePage)" id="portalSidebar" class="sidebar">
     <div class="sidebar-header">
         <a th:href="@{/}" class="brand-mark">
-            <span class="brand-badge">LF</span>
+            <span class="brand-logo-wrap">
+                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Portal Logo" class="brand-logo">
+            </span>
             <span>Campus Lost &amp; Found</span>
         </a>
-        <div class="sidebar-subtitle">Lost something? Find it. Return it.</div>
+        <div class="sidebar-subtitle">Find. Return. Reconnect.</div>
     </div>
 
     <nav class="sidebar-nav">

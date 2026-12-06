@@ -8,8 +8,11 @@
 <main class="auth-wrapper">
     <div class="auth-card">
         <div class="auth-header">
+            <div class="brand-logo-wrap-lg">
+                <img th:src="@{/images/campus-logo.jpg}" alt="Campus Lost &amp; Found Crest" class="brand-logo">
+            </div>
             <h1>Sign In to Portal</h1>
-            <p>Access your Campus Lost &amp; Found account</p>
+            <p>Find. Return. Reconnect.</p>
         </div>
 
         <div class="alert alert-success" th:if="${param.registered}">
