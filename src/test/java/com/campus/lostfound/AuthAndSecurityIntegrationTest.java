@@ -1,7 +1,6 @@
 package com.campus.lostfound;
 
 import com.campus.lostfound.dto.RegisterRequest;
-import com.campus.lostfound.model.AccountApprovalStatus;
 import com.campus.lostfound.model.OtpPurpose;
 import com.campus.lostfound.model.OtpVerification;
 import com.campus.lostfound.model.Role;

@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -109,13 +110,14 @@ class WebPagesIntegrationTest {
                 .andExpect(content().string(containsString("BMSCE FINDIT")))
                 .andExpect(content().string(not(containsString("campus-logo"))));
 
-        mockMvc.perform(get("/register"))
+        String registerHtml = mockMvc.perform(get("/register"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(
-                        "Welcome to BMSCE FINDIT. This platform is exclusively available to verified BMSCE students and faculty members. Please register using your official institutional credentials.")))
                 .andExpect(content().string(containsString("Student Registration")))
                 .andExpect(content().string(containsString("Faculty Registration")))
-                .andExpect(content().string(not(containsString("campus-logo"))));
+                .andExpect(content().string(not(containsString("campus-logo"))))
+                .andReturn().getResponse().getContentAsString().replaceAll("\\s+", " ");
+        assertThat(registerHtml).contains(
+                "Welcome to BMSCE FINDIT. This platform is exclusively available to verified BMSCE students and faculty members. Please register using your official institutional credentials.");
 
         mockMvc.perform(get("/verify-email")).andExpect(status().isOk());
         mockMvc.perform(get("/browse")).andExpect(status().isOk());
@@ -128,11 +130,12 @@ class WebPagesIntegrationTest {
     @Test
     void studentAndFacultyPagesRenderCleanlyWithNoLogos() throws Exception {
         CustomUserDetails studentDetails = new CustomUserDetails(student);
-        mockMvc.perform(get("/dashboard").with(user(studentDetails)))
+        String studentDashHtml = mockMvc.perform(get("/dashboard").with(user(studentDetails)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("STUDENT PORTAL")))
                 .andExpect(content().string(containsString("BMSCE FINDIT")))
-                .andExpect(content().string(not(containsString("campus-logo"))));
+                .andExpect(content().string(not(containsString("campus-logo"))))
+                .andReturn().getResponse().getContentAsString().replaceAll("\\s+", " ");
+        assertThat(studentDashHtml).contains("STUDENT PORTAL");
         mockMvc.perform(get("/report-lost").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/report-found").with(user(studentDetails))).andExpect(status().isOk());
         mockMvc.perform(get("/matches").with(user(studentDetails))).andExpect(status().isOk());
