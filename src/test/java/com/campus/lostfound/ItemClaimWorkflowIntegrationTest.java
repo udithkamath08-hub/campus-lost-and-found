@@ -18,7 +18,6 @@ import com.campus.lostfound.repository.ItemRepository;
 import com.campus.lostfound.repository.MatchRepository;
 import com.campus.lostfound.repository.NotificationRepository;
 import com.campus.lostfound.repository.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
